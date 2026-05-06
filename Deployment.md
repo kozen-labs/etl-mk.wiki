@@ -176,7 +176,7 @@ RUN npm ci --omit=dev
 COPY delegates/ ./delegates/
 
 # Default command — overridden by each service in docker-compose.yml
-CMD ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl:mk:start"]
+CMD ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl:start"]
 ```
 
 **Note:** The delegates directory is baked into the image. If you need to update delegates
@@ -359,7 +359,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: etl-mk
-    command: ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl:mk:start"]
+    command: ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl:start"]
     env_file: .env.mk
     depends_on:
       kafka:
@@ -380,7 +380,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: etl-km
-    command: ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl:km:start"]
+    command: ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl:start"]
     env_file: .env.km
     depends_on:
       kafka:
@@ -448,11 +448,11 @@ docker compose restart etl-km   # restart only the Kafka→MongoDB pipeline
 ```bash
 # Validate the MK pipeline (MongoDB → Kafka)
 docker compose run --rm etl-mk \
-  npx kozen --moduleLoad=@kozen/etl-mk --action=etl:mk:validate
+  npx kozen --moduleLoad=@kozen/etl-mk --action=etl:validate
 
 # Validate the KM pipeline (Kafka → MongoDB)
 docker compose run --rm etl-km \
-  npx kozen --moduleLoad=@kozen/etl-mk --action=etl:km:validate
+  npx kozen --moduleLoad=@kozen/etl-mk --action=etl:validate
 ```
 
 **Check all services are running:**
@@ -588,4 +588,4 @@ docker compose restart etl-mk   # or etl-km
 
 ---
 
-← Previous: [Kozen Integration](https://github.com/kozen-labs/etl-mk/wiki/Kozen-Integration) | Next: [Contributing Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) →
+← Previous: [Kozen Integration](https://github.com/kozen-labs/etl-mk/wiki/Kozen-Integration) | Next: [Agentic Mode](https://github.com/kozen-labs/etl-mk/wiki/Agentic) →

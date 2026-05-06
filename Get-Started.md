@@ -146,11 +146,42 @@ When a document is inserted into `orders`:
 
 ---
 
+---
+
+## 🤖 Working in VS Code or Claude Code?
+
+If you use an AI-powered editor such as **VS Code with Claude Code** or **Cursor**, you can
+load the Kozen agentic skills to give the assistant accurate, up-to-date knowledge of
+`@kozen/etl-mk` — including every env var, delegate pattern, and deployment best practice.
+
+```bash
+# Install all Kozen skills in one step
+git clone https://github.com/kozen-labs/agentic .claude/skills/kozen
+```
+
+Then activate the skill in the Claude Code panel and describe what you need in plain language:
+
+```
+/kozen-etl-mk
+
+Generate a demo that watches the `orders` collection and publishes approved orders to Kafka.
+Run it as two separate Docker services, one per pipeline direction.
+```
+
+The assistant will generate the delegate files, env files, Dockerfile, and docker-compose
+service blocks — validated against the module's actual API. See
+[Agentic Mode](https://github.com/kozen-labs/etl-mk/wiki/Agentic) for the full guide.
+
+---
+
 ## 📚 References
 
 - [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration): full variable reference
 - [Delegate pattern](https://github.com/kozen-labs/etl-mk/wiki/Delegate): writing transform handlers
 - [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI): all CLI flags and actions
+- [Deployment](https://github.com/kozen-labs/etl-mk/wiki/Deployment): Docker Compose two-service tutorial
+- [Agentic Mode](https://github.com/kozen-labs/etl-mk/wiki/Agentic): AI-assisted development with Kozen skills
+- [kozen-labs/agentic](https://github.com/kozen-labs/agentic): public skills repository
 - [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki): framework documentation
 - [MongoDB Change Streams](https://www.mongodb.com/docs/manual/changeStreams/): official MongoDB documentation
 - [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence

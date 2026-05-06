@@ -111,7 +111,7 @@ The last registration for a given token wins in the Kozen IoC container.
 
 ---
 
-## 🔧 @kozen/trigger dependency
+## 🔧 Kozen Trigger dependency
 
 `MongoToKafkaService` extends `ChangeStreamService` from `@kozen/trigger`. The trigger
 package is declared as a runtime dependency in `package.json` and is available when
@@ -121,11 +121,39 @@ available if `@kozen/trigger` is also explicitly loaded via `--moduleLoad`.
 
 ---
 
+## 🤖 Agentic mode — AI-assisted composition
+
+When working in **VS Code with Claude Code** or a similar agentic editor, you can load
+pre-built Kozen skills that give the assistant accurate knowledge of every IoC token, module
+composition pattern, and delegate API — without reading source code or documentation manually.
+
+Install the skills from the public repository:
+
+```bash
+git clone https://github.com/kozen-labs/agentic .claude/skills/kozen
+```
+
+Then activate the relevant skill in the Claude Code panel:
+
+```
+/kozen-etl-mk
+/kozen-secret
+```
+
+The assistant can scaffold delegate files that correctly resolve IoC services, generate
+multi-module `--moduleLoad` commands, and flag integration errors before the pipeline runs.
+
+See [Agentic Mode](https://github.com/kozen-labs/etl-mk/wiki/Agentic) for the full guide.
+
+---
+
 ## 📚 References
 
 - [API Reference](https://github.com/kozen-labs/etl-mk/wiki/API): service classes and types
 - [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki): IoC container, module loading, `IDependency`
 - [Kozen Secret](https://github.com/kozen-labs/secret/wiki): secret management for delegates
+- [Agentic Mode](https://github.com/kozen-labs/etl-mk/wiki/Agentic): skills and AI agents for VS Code / Claude Code
+- [kozen-labs/agentic](https://github.com/kozen-labs/agentic): public skills repository
 - [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---

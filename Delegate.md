@@ -1,10 +1,12 @@
-# Delegate Pattern
+# 🧠 Delegate Pattern
 
-A delegate is a plain JavaScript or TypeScript module that contains the transform logic for a pipeline. The pipeline loads the delegate at startup via the Kozen IoC container and dispatches each event or message to the appropriate handler.
+A delegate is a plain JavaScript or TypeScript module that contains the transform logic for
+a pipeline. The pipeline loads the delegate at startup via the Kozen IoC container and
+dispatches each event or message to the appropriate handler.
 
 ---
 
-## MK delegate — MongoDB → Kafka
+## 🧠 MK delegate — MongoDB → Kafka
 
 Export named functions matching [MongoDB change stream operation types](https://www.mongodb.com/docs/manual/reference/change-events/). The return value becomes the Kafka message payload. Return `null` or `undefined` to skip publishing for that event.
 
@@ -32,30 +34,35 @@ export async function update(change, tools) {
 
 ### Available operation types
 
-`insert`, `update`, `replace`, `delete`, `drop`, `rename`, `dropDatabase`, `invalidate`, `createIndexes`, `dropIndexes`
+`insert`, `update`, `replace`, `delete`, `drop`, `rename`, `dropDatabase`, `invalidate`,
+`createIndexes`, `dropIndexes`
 
-Use `on` or `default` as a catch-all handler that receives every operation type for which no specific handler is exported.
+Use `on` or `default` as a catch-all handler that receives every operation type for which
+no specific handler is exported.
 
 ### MK tools
 
-The second argument to each handler is a `tools` object with the following methods:
+The second argument to each handler is a `tools` object (`IEtlMongoToKafkaTools`):
 
-| Method | Description |
-|---|---|
-| `tools.setMessageKey(key)` | Overrides the Kafka message key for this event |
-| `tools.setMessageHeaders(headers)` | Adds custom Kafka message headers (`Record<string, string>`) |
-| `tools.db` | Live `Db` instance for the source MongoDB database |
-| `tools.collection` | Live `Collection` instance for the source collection |
-| `tools.dbName` | Source database name |
-| `tools.collectionName` | Source collection name |
-| `tools.flow` | Flow ID — carry this through any custom logs for traceability |
-| `tools.assistant` | Kozen IoC container — use to resolve other registered services |
+| Field / Method | Type | Description |
+|---|---|---|
+| `tools.setMessageKey(key)` | `(key: string) => void` | Overrides the Kafka message key for this event (default: `documentKey._id`) |
+| `tools.setMessageHeaders(headers)` | `(h: Record<string, string>) => void` | Adds custom Kafka message headers |
+| `tools.db` | `Db` | Live `Db` instance for the source MongoDB database |
+| `tools.collection` | `Collection` | Live `Collection` instance for the source collection |
+| `tools.dbName` | `string` | Source database name |
+| `tools.collectionName` | `string` | Source collection name |
+| `tools.flow` | `string` | Flow ID — carry this through any custom logs for traceability |
+| `tools.assistant` | `IIoC` | Kozen IoC container — use to resolve other registered services |
 
 ---
 
-## KM delegate — Kafka → MongoDB
+## 🧠 KM delegate — Kafka → MongoDB
 
-Export a `message`, `on`, or `default` function. The return value is written to the MongoDB collection. Return `null` or `undefined` to skip the write.
+Export a `message`, `on`, or `default` function. The return value is written to the MongoDB
+collection. Return `null` or `undefined` to skip the write.
+
+Handler selection order: `message` → `on` → `default`. First match wins.
 
 ```javascript
 // delegates/archive.mjs
@@ -64,49 +71,91 @@ export async function message(msg, tools) {
   return {
     ...msg,
     archivedAt: new Date(),
-    source: tools.collectionName
+    source:     tools.collectionName
   };
 }
 ```
 
 ### KM tools
 
-| Field | Description |
-|---|---|
-| `tools.db` | Live `Db` instance for the destination MongoDB database |
-| `tools.collection` | Live `Collection` instance for the destination collection |
-| `tools.dbName` | Destination database name |
-| `tools.collectionName` | Destination collection name |
-| `tools.flow` | Flow ID |
-| `tools.assistant` | Kozen IoC container |
+The second argument to each handler is an `ITriggerTools` object:
+
+| Field | Type | Description |
+|---|---|---|
+| `tools.db` | `Db` | Live `Db` instance for the destination MongoDB database |
+| `tools.collection` | `Collection` | Live `Collection` instance for the destination collection |
+| `tools.dbName` | `string` | Destination database name |
+| `tools.collectionName` | `string` | Destination collection name |
+| `tools.flow` | `string` | Flow ID |
+| `tools.assistant` | `IIoC` | Kozen IoC container |
 
 ---
 
-## Module format
+## 🔧 Module format
 
-| Extension | Format |
+| Extension | Format detected |
 |---|---|
 | `.mjs` | ESM (`import`/`export`) — auto-detected |
 | `.cjs` | CommonJS (`require`/`module.exports`) — auto-detected |
 | `.js` | CJS by default; set `KOZEN_ETL_DELEGATE_TYPE=esm` to override |
 
+**Note:** Set `KOZEN_ETL_DELEGATE_TYPE=esm` when your `.js` delegate uses ES module syntax
+(`export`). Auto-detection reads only the file extension, not the file content.
+
 ---
 
-## Error handling and dead-letter routing
+## ❌ Error handling and dead-letter routing
 
-When a delegate throws or a MongoDB write fails, the pipeline retries up to `KOZEN_ETL_KM_RETRY_ATTEMPTS` times (default 3) with exponential backoff (`retryDelayMs × attempt`). After all retries are exhausted, the failed message is routed to the dead-letter Kafka topic and the offset is committed, ensuring at-least-once delivery.
+### MK pipeline (MongoDB → Kafka)
 
-The dead-letter record shape:
+When a delegate throws or the Kafka producer fails, the event is routed to the dead-letter
+Kafka topic (`KOZEN_ETL_MK_DLQ_TOPIC`, default `<topic>-dlq`) without retry. The change
+stream cursor continues processing the next event.
+
+DLQ record shape:
 
 ```json
 {
-  "originalMessage": { /* the raw Kafka message */ },
-  "error": "Error message",
-  "flow": "abc-123",
-  "timestamp": "2025-05-05T12:00:00.000Z"
+  "originalPayload": { "operationType": "insert", "fullDocument": { ... } },
+  "error": "Producer send failed",
+  "flow": "a1b2-c3d4",
+  "timestamp": "2026-05-06T10:00:00.000Z"
 }
 ```
 
-For the MK pipeline, failed payloads use `originalPayload` instead of `originalMessage`.
+### KM pipeline (Kafka → MongoDB)
 
-The `flow` field in every dead-letter record matches the corresponding log entries, enabling end-to-end traceability.
+When a delegate throws or a MongoDB write fails, the pipeline retries up to
+`KOZEN_ETL_KM_RETRY_ATTEMPTS` times (default 3) with exponential backoff
+(`retryDelayMs × attempt`). After all retries are exhausted, the message is routed to the
+dead-letter Kafka topic and the offset is committed.
+
+The Kafka offset is committed **only after** a successful write or DLQ routing — this
+ensures at-least-once delivery.
+
+DLQ record shape:
+
+```json
+{
+  "originalMessage": { "id": "order-123", "status": "confirmed" },
+  "error": "MongoServerError: connection timeout",
+  "flow": "e5f6-g7h8",
+  "timestamp": "2026-05-06T10:01:00.000Z"
+}
+```
+
+The `flow` field in every DLQ record matches the corresponding log entries for end-to-end
+traceability.
+
+---
+
+## 📚 References
+
+- [MongoDB Change Events](https://www.mongodb.com/docs/manual/reference/change-events/) — full operation type reference
+- [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration) — DLQ topic and retry variables
+- [API Reference](https://github.com/kozen-labs/etl-mk/wiki/API) — `IEtlMongoToKafkaTools` and `IKafkaDelegate` types
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+
+---
+
+← Previous: [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) | Next: [API](https://github.com/kozen-labs/etl-mk/wiki/API) →

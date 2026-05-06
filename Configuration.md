@@ -1,12 +1,16 @@
-# Configuration
+# 🔧 Configuration
 
-All variables use the `KOZEN_ETL_` prefix. Pipeline direction is indicated by a secondary prefix: `MK_` (MongoDB → Kafka) or `KM_` (Kafka → MongoDB).
+All variables use the `KOZEN_ETL_` prefix. Pipeline direction is indicated by a secondary
+prefix: `MK_` (MongoDB → Kafka) or `KM_` (Kafka → MongoDB).
 
-Each variable can also be supplied as a CLI flag — see [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) for the flag names.
+**Priority order:** CLI flag → environment variable (or `.env` file via `--envFile`) → default value.
+
+Each variable also has an equivalent CLI flag — see [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) for the flag names.
+For engine-level variables (`KOZEN_LOG_LEVEL`, `KOZEN_STACK`, etc.), see the [Kozen Engine wiki](https://github.com/kozen-labs/engine/wiki).
 
 ---
 
-## MK pipeline — MongoDB → Kafka
+## ⚙️ MK pipeline — MongoDB → Kafka
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -21,11 +25,11 @@ Each variable can also be supplied as a CLI flag — see [ETL via CLI](https://g
 | `KOZEN_ETL_MK_DELEGATE_KEY` | no | `etl-mk:delegate:source` | IoC registration key for the delegate |
 | `KOZEN_ETL_MK_DLQ_TOPIC` | no | `<topic>-dlq` | Dead-letter Kafka topic |
 
-\* Required only when the MK pipeline is active (i.e., when you want MongoDB → Kafka).
+\* Required only when the MK pipeline is active.
 
 ---
 
-## KM pipeline — Kafka → MongoDB
+## ⚙️ KM pipeline — Kafka → MongoDB
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -48,7 +52,7 @@ Each variable can also be supplied as a CLI flag — see [ETL via CLI](https://g
 
 ---
 
-## Common
+## ⚙️ Common variables
 
 | Variable | Default | Description |
 |---|---|---|
@@ -58,9 +62,9 @@ Each variable can also be supplied as a CLI flag — see [ETL via CLI](https://g
 
 ---
 
-## Environment file templates
+## 📝 Environment file templates
 
-Ready-to-use `.env` templates are in the `cfg/` directory (included in the npm package):
+Ready-to-use `.env` templates are included in the npm package under `cfg/`:
 
 | Template | Use case |
 |---|---|
@@ -68,15 +72,17 @@ Ready-to-use `.env` templates are in the `cfg/` directory (included in the npm p
 | `cfg/env.kafka-to-mongo.example` | KM pipeline only |
 | `cfg/env.bidirectional.example` | Both pipelines simultaneously |
 
-Copy the appropriate template and fill in the real values:
+Copy and edit:
 
 ```bash
 cp node_modules/@kozen/etl-mk/cfg/env.bidirectional.example .env
+# fill in connection strings and delegate paths
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start --envFile=.env
 ```
 
 ---
 
-## Which direction is active?
+## 🔧 Which direction is active?
 
 A pipeline direction is active **only when its delegate file variable is set**:
 
@@ -84,3 +90,25 @@ A pipeline direction is active **only when its delegate file variable is set**:
 - Set `KOZEN_ETL_KM_DELEGATE_FILE` → KM pipeline runs.
 - Set both → bidirectional pipeline runs.
 - Set neither → `etl:start` logs a warning and exits immediately.
+
+---
+
+## 🔐 Security notes
+
+- Store connection strings in environment variables or a secret manager — never in source code.
+- Use `mongodb+srv://` URIs with TLS, or append `?tls=true` to standard URIs.
+- Set `KOZEN_ETL_MK_DESTINATION_SSL=true` and `KOZEN_ETL_KM_SOURCE_SSL=true` in production.
+- Use `@kozen/secret` to inject credentials via the Kozen IoC container for zero-cleartext pipelines.
+- Never commit `.env` files to version control.
+
+---
+
+## 📚 References
+
+- [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) — CLI flag names for all variables
+- [Kozen Engine — Configuration](https://github.com/kozen-labs/engine/wiki) — engine-level variables
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+
+---
+
+← Previous: [Get Started](https://github.com/kozen-labs/etl-mk/wiki/Get-Started) | Next: [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) →

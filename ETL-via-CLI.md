@@ -1,4 +1,4 @@
-# ETL via CLI
+# 🧑‍💻 ETL via CLI
 
 The module is invoked through the Kozen engine CLI:
 
@@ -8,21 +8,17 @@ npx kozen --moduleLoad=@kozen/etl-mk --action=etl:<action> [flags]
 
 ---
 
-## Actions
+## ⚡ Actions
 
 | Action | Description |
 |---|---|
 | `etl:start` | Starts the configured pipeline direction(s) |
 | `etl:validate` | Validates configuration without connecting to any service |
-| `etl:help` | Prints inline help text |
+| `etl:help` | Prints inline help text with all flags and environment variables |
 
 ---
 
-## CLI flags
-
-Every environment variable has an equivalent CLI flag. Flags take precedence over environment variables.
-
-### MK pipeline flags (MongoDB → Kafka)
+## ⚙️ MK pipeline flags — MongoDB → Kafka
 
 | Flag | Env var | Default |
 |---|---|---|
@@ -37,7 +33,9 @@ Every environment variable has an equivalent CLI flag. Flags take precedence ove
 | `--mk.delegateKey=<key>` | `KOZEN_ETL_MK_DELEGATE_KEY` | `etl-mk:delegate:source` |
 | `--mk.dlqTopic=<topic>` | `KOZEN_ETL_MK_DLQ_TOPIC` | `<topic>-dlq` |
 
-### KM pipeline flags (Kafka → MongoDB)
+---
+
+## ⚙️ KM pipeline flags — Kafka → MongoDB
 
 | Flag | Env var | Default |
 |---|---|---|
@@ -56,21 +54,23 @@ Every environment variable has an equivalent CLI flag. Flags take precedence ove
 | `--km.retryAttempts=<n>` | `KOZEN_ETL_KM_RETRY_ATTEMPTS` | `3` |
 | `--km.retryDelayMs=<ms>` | `KOZEN_ETL_KM_RETRY_DELAY_MS` | `1000` |
 
-### Common flags
+---
 
-| Flag | Env var |
-|---|---|
-| `--delegateType=<esm\|cjs>` | `KOZEN_ETL_DELEGATE_TYPE` |
-| `--envFile=<path>` | — (Kozen engine built-in) |
+## ⚙️ Common flags
+
+| Flag | Env var | Notes |
+|---|---|---|
+| `--delegateType=<esm\|cjs>` | `KOZEN_ETL_DELEGATE_TYPE` | Overrides auto-detection from file extension |
+| `--envFile=<path>` | — | Kozen engine built-in; loads the file as environment variables |
 
 ---
 
-## Examples
+## 🚀 Examples
 
 ```bash
-# MK only — inline flags
+# MK only — via inline flags
 npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start \
-  --mk.source.uri="mongodb+srv://user:pass@cluster/db" \
+  --mk.source.uri="mongodb+srv://appUser:secret@cluster.mongodb.net/" \
   --mk.source.database=mydb \
   --mk.source.collection=orders \
   --mk.destination.brokers=broker1:9092 \
@@ -83,17 +83,34 @@ npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start --envFile=.env
 # Bidirectional — both KOZEN_ETL_MK_* and KOZEN_ETL_KM_* in .env
 npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start --envFile=.env
 
-# Validate only
+# Validate configuration without starting
 npx kozen --moduleLoad=@kozen/etl-mk --action=etl:validate --envFile=.env
 
-# Help
+# Print full inline help
 npx kozen --moduleLoad=@kozen/etl-mk --action=etl:help
 ```
 
 ---
 
-## Error handling and exit codes
+## ❌ Error handling and exit codes
 
-`etl:validate` exits with a non-zero code and prints the list of missing variables when any required configuration is absent. `etl:start` logs an error and returns `{ await: false }` on failure, which causes the Kozen engine to exit cleanly.
+`etl:validate` throws and logs the list of missing variables when any required configuration
+is absent, causing the Kozen engine to exit with a non-zero code.
 
-Dead-letter and retry behaviour is described in the [Delegate](https://github.com/kozen-labs/etl-mk/wiki/Delegate) page.
+`etl:start` logs an error and returns `{ await: false }` on failure, which causes the engine
+to exit cleanly. Check `KOZEN_LOG_LEVEL=DEBUG` for full error details.
+
+Dead-letter and retry behaviour are described in the [Delegate](https://github.com/kozen-labs/etl-mk/wiki/Delegate) page.
+
+---
+
+## 📚 References
+
+- [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration) — full environment variable reference
+- [Delegate](https://github.com/kozen-labs/etl-mk/wiki/Delegate) — writing handlers and DLQ behaviour
+- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki) — `--moduleLoad`, `--envFile`, and engine flags
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+
+---
+
+← Previous: [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration) | Next: [Delegate](https://github.com/kozen-labs/etl-mk/wiki/Delegate) →

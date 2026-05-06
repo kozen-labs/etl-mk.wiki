@@ -1,52 +1,63 @@
-# Kozen Integration
+# 🏭 Kozen Integration
 
-`@kozen/etl-mk` is a standard Kozen module. It follows the same structural contract as every other module in the `@kozen/*` ecosystem and integrates with the Kozen engine's CLI, IoC container, and module-loading system.
-
----
-
-## Module alias
-
-The module registers itself with alias `etl`. This alias is used by the Kozen engine to route `--action=etl:*` commands to `EtlCLIController` and to namespace IoC tokens.
+`@kozen/etl-mk` is a standard Kozen module. It follows the same structural contract as
+every other module in the `@kozen/*` ecosystem and integrates with the Kozen engine's CLI,
+IoC container, and module-loading system.
 
 ---
 
-## Loading the module
+## 🔧 Module alias
+
+The module registers itself with alias `etl`. This alias is used by the Kozen engine to
+route `--action=etl:*` commands to `EtlCLIController` and to namespace IoC tokens.
+
+---
+
+## 🚀 Loading the module
 
 ```bash
 npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start
 ```
 
-The engine discovers the module entry point (`dist/index.js`), instantiates `EtlModule`, and calls `register()` with the runtime type (`cli`).
+The engine discovers the module entry point (`dist/index.js`), instantiates `EtlModule`,
+and calls `register()` with the runtime type (`cli`).
 
 Multiple modules can be loaded simultaneously:
 
 ```bash
-npx kozen --moduleLoad=@kozen/etl-mk,@kozen/trigger --action=etl:start
+npx kozen --moduleLoad=@kozen/etl-mk,@kozen/secret --action=etl:start
+```
+
+Via environment variable:
+
+```bash
+KOZEN_MODULE_LOAD=@kozen/etl-mk npx kozen --action=etl:start
 ```
 
 ---
 
-## IoC container
+## ⚙️ IoC token reference
 
-`EtlModule.register()` returns the dependency map to the Kozen IoC container. The following tokens are registered:
+`EtlModule.register()` returns the following dependency map to the Kozen IoC container.
+All services use `lifetime: 'transient'` — a fresh instance is created per pipeline run,
+keeping connection state isolated between runs.
 
 | Token | Class | Lifetime | Notes |
 |---|---|---|---|
 | `etl-mk:pipeline` | `EtlPipelineService` | transient | Root orchestrator |
 | `etl-mk:mongo-to-kafka` | `MongoToKafkaService` | transient | MK direction |
 | `etl-mk:kafka-to-mongo` | `KafkaToMongoService` | transient | KM direction |
-| `etl-mk:kafka-producer` | `KafkaProducerService` | transient | Injected into MK service |
+| `etl-mk:kafka-producer` | `KafkaProducerService` | transient | Injected into MK and KM services |
 | `etl-mk:kafka-consumer` | `KafkaConsumerService` | transient | Injected into KM service |
 | `etl-mk:mongo-writer` | `MongoWriterService` | transient | Injected into KM service |
-| `etl:controller:cli` | `EtlCLIController` | transient | Registered only when `type=cli` |
-
-All services use `lifetime: 'transient'` — a fresh instance is created per pipeline run, which keeps connection state isolated between runs.
+| `etl:controller:cli` | `EtlCLIController` | transient | Registered only when `config.type === 'cli'` |
 
 ---
 
-## Delegate loading via IoC
+## 🧠 Delegate loading via IoC
 
-The delegate file path is wrapped in a Kozen `IDependency` descriptor when the CLI fills arguments:
+The delegate file path is wrapped in a Kozen `IDependency` descriptor when the CLI fills
+arguments:
 
 ```typescript
 mk['delegate'] = {
@@ -57,13 +68,19 @@ mk['delegate'] = {
 };
 ```
 
-At runtime, `MongoToKafkaService` and `KafkaToMongoService` call `this.assistant?.get<T>(options.delegate)` to resolve the delegate through the IoC container, which loads the file and caches the instance under the given key.
+At runtime, `MongoToKafkaService` passes `options.mk.delegate` to `ChangeStreamService.start()`,
+which resolves it through the IoC container. `KafkaToMongoService` calls
+`this.assistant?.get<IKafkaDelegate>(km.delegate)` directly.
+
+The IoC container loads the file, caches the instance under the given key, and injects it
+into the pipeline. On subsequent runs with the same key, the cached instance is reused.
 
 ---
 
-## Composing with other Kozen modules
+## 🏭 Composing with other Kozen modules
 
-Because delegates receive `tools.assistant` (the IoC container), they can resolve any other registered Kozen service inside a handler:
+Because delegates receive `tools.assistant` (the IoC container), they can resolve any other
+registered Kozen service inside a handler:
 
 ```javascript
 // delegates/enriched-orders.mjs
@@ -75,13 +92,16 @@ export async function insert(change, tools) {
 }
 ```
 
-This makes `@kozen/etl-mk` composable with `@kozen/secret`, `@kozen/iam-rectification`, and any other module loaded in the same engine instance.
+This makes `@kozen/etl-mk` composable with `@kozen/secret`, `@kozen/iam-rectification`,
+and any other module loaded in the same engine instance.
 
 ---
 
-## Extending the module
+## 🔧 Overriding service implementations
 
-To override a service implementation (e.g., replace `KafkaProducerService` with a custom version), register a dependency under the same IoC token in a custom module and load both modules:
+To replace a service (for example, substituting `KafkaProducerService` with a custom
+implementation), register a dependency under the same IoC token in a custom module and
+load both modules:
 
 ```bash
 npx kozen --moduleLoad=@kozen/etl-mk,my-custom-module --action=etl:start
@@ -91,6 +111,23 @@ The last registration for a given token wins in the Kozen IoC container.
 
 ---
 
-## @kozen/trigger dependency
+## 🔧 @kozen/trigger dependency
 
-`MongoToKafkaService` extends `ChangeStreamService` from `@kozen/trigger`. The trigger module is declared as a runtime dependency (`dependencies` in `package.json`) and its services are available in the IoC container when `@kozen/etl-mk` is loaded.
+`MongoToKafkaService` extends `ChangeStreamService` from `@kozen/trigger`. The trigger
+package is declared as a runtime dependency in `package.json` and is available when
+`@kozen/etl-mk` is loaded. The `ChangeStreamService` class is used via inheritance, not
+through an IoC token — `@kozen/trigger`'s own IoC registrations are separate and are only
+available if `@kozen/trigger` is also explicitly loaded via `--moduleLoad`.
+
+---
+
+## 📚 References
+
+- [API Reference](https://github.com/kozen-labs/etl-mk/wiki/API) — service classes and types
+- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki) — IoC container, module loading, `IDependency`
+- [@kozen/secret](https://github.com/kozen-labs/secret/wiki) — secret management for delegates
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+
+---
+
+← Previous: [API](https://github.com/kozen-labs/etl-mk/wiki/API) | Next: [Contributing Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) →

@@ -1,84 +1,154 @@
-# Get Started
+# 🚀 Get Started
 
-`@kozen/etl-mk` requires Node.js 18 or later and the Kozen engine CLI.
+`@kozen/etl-mk` requires Node.js 18 or later and the Kozen engine CLI. A Kafka cluster
+and a MongoDB replica set or Atlas cluster must be reachable from your environment.
 
-## Install
+---
+
+## 🚀 Simple Demo: Step by Step
+
+Follow these steps to install, configure, and run your first ETL pipeline.
+
+### 📥 1. Install
+
+Install the module and verify the CLI is available.
 
 ```bash
 npm install @kozen/etl-mk
 ```
 
-`kafkajs` and the MongoDB Node.js driver are bundled as runtime dependencies — no separate installation needed.
+Check that the module is recognised by the Kozen engine:
 
-## Minimal: MongoDB → Kafka
+```bash
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl:help
+```
 
-Create a delegate file that handles the change events you care about:
+**Note:** `@kozen/engine` is a peer dependency and must already be installed in your project
+or available globally. If you see `Cannot find module '@kozen/engine'`, run
+`npm install @kozen/engine` first.
+
+### 🤖 2. Create a delegate file
+
+A delegate is a plain `.mjs` or `.cjs` file that contains your transform logic.
+For MongoDB → Kafka (MK pipeline), export functions named after the
+[MongoDB change stream operation types](https://www.mongodb.com/docs/manual/reference/change-events/)
+you want to handle:
 
 ```javascript
 // delegates/orders.mjs
 export async function insert(change, tools) {
   return {
     id:     change.fullDocument._id.toString(),
-    status: change.fullDocument.status
+    status: change.fullDocument.status,
+    ts:     new Date().toISOString()
+  };
+}
+
+export async function update(change, tools) {
+  if (!change.updateDescription?.updatedFields?.status) return null;
+  return {
+    id:     change.documentKey._id.toString(),
+    status: change.updateDescription.updatedFields.status
   };
 }
 ```
 
-Set the required environment variables and run:
-
-```bash
-KOZEN_ETL_MK_SOURCE_URI=mongodb+srv://user:pass@cluster.mongodb.net/ \
-KOZEN_ETL_MK_SOURCE_DATABASE=mydb \
-KOZEN_ETL_MK_SOURCE_COLLECTION=orders \
-KOZEN_ETL_MK_DESTINATION_BROKERS=broker1:9092 \
-KOZEN_ETL_MK_DESTINATION_TOPIC=orders.events \
-KOZEN_ETL_MK_DELEGATE_FILE=/app/delegates/orders.mjs \
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start
-```
-
-Every `insert` event on `orders` is transformed by the delegate and published to `orders.events`.
-
-## Minimal: Kafka → MongoDB
+For Kafka → MongoDB (KM pipeline), export a `message`, `on`, or `default` function:
 
 ```javascript
 // delegates/archive.mjs
 export async function message(msg, tools) {
-  return { ...msg, archivedAt: new Date() };
+  return { ...msg, archivedAt: new Date(), source: tools.collectionName };
 }
 ```
 
-```bash
-KOZEN_ETL_KM_SOURCE_BROKERS=broker1:9092 \
-KOZEN_ETL_KM_SOURCE_TOPIC=orders.events \
-KOZEN_ETL_KM_DESTINATION_URI=mongodb+srv://user:pass@cluster.mongodb.net/ \
-KOZEN_ETL_KM_DESTINATION_DATABASE=mydb \
-KOZEN_ETL_KM_DESTINATION_COLLECTION=orders_archive \
-KOZEN_ETL_KM_DELEGATE_FILE=/app/delegates/archive.mjs \
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start
-```
+**Note:** Return `null` or `undefined` from any handler to skip that event. Omit
+handlers for operation types you do not care about — they are silently skipped.
 
-## Bidirectional pipeline
+### 📝 3. Create an environment file
 
-Configure both `KOZEN_ETL_MK_*` and `KOZEN_ETL_KM_*` in the same `.env` file. Copy a ready-made template:
+Copy a ready-made template and fill in your connection details:
 
 ```bash
 cp node_modules/@kozen/etl-mk/cfg/env.bidirectional.example .env
-# edit .env with real connection strings and paths
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start --envFile=.env
 ```
 
-Both pipelines run concurrently in the same process. Each direction is independent and may use different MongoDB instances or Kafka clusters.
+Edit `.env` with real values. Minimum for a MK-only pipeline:
 
-## Validate before starting
+```bash
+# .env — MongoDB → Kafka (MK pipeline)
+KOZEN_ETL_MK_SOURCE_URI=mongodb+srv://appUser:secret@cluster.mongodb.net/
+KOZEN_ETL_MK_SOURCE_DATABASE=mydb
+KOZEN_ETL_MK_SOURCE_COLLECTION=orders
+KOZEN_ETL_MK_DESTINATION_BROKERS=broker1:9092,broker2:9092
+KOZEN_ETL_MK_DESTINATION_TOPIC=orders.events
+KOZEN_ETL_MK_DELEGATE_FILE=/app/delegates/orders.mjs
+
+KOZEN_LOG_LEVEL=INFO
+KOZEN_LOG_TYPE=object
+```
+
+**Note:** Templates for each direction are in `cfg/`: `env.mongo-to-kafka.example`,
+`env.kafka-to-mongo.example`, and `env.bidirectional.example`. If you prefer, export
+the variables at the OS level — the `--envFile` flag is then not required.
+For the full variable reference, see [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration).
+
+### ✅ 4. Validate configuration
+
+Confirm all required variables are set before starting:
 
 ```bash
 npx kozen --moduleLoad=@kozen/etl-mk --action=etl:validate --envFile=.env
 ```
 
-Prints which required variables are missing without connecting to any service.
+Expected output on success:
 
-## What's next
+```
+{ level: 'INFO', src: 'EtlMk:EtlCLIController:validate', message: 'Configuration valid', data: { mk: true, km: false } }
+```
+
+**Note:** `etl:validate` checks configuration completeness only — it does not connect to
+Kafka or MongoDB. If connectivity testing is required, start the pipeline and observe the
+first log lines.
+
+### 🧑‍💻 5. Start the pipeline
+
+```bash
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start --envFile=.env
+```
+
+**Note:** Include `--envFile=.env` only when loading variables from a local file. If all
+`KOZEN_ETL_*` variables are already in the environment, the flag is not required.
+
+### 🔍 6. Observe logs
+
+On a successful MK start you will see:
+
+```
+{ level: 'INFO', src: 'EtlMk:KafkaProducer:connect',    message: 'Kafka producer connected',  data: { brokers: ['broker1:9092'], clientId: 'etl-mk' } }
+{ level: 'INFO', src: 'EtlMk:MongoToKafka:start',       message: 'Change stream opened',      data: { database: 'mydb', collection: 'orders' } }
+```
+
+When a document is inserted into `orders`:
+
+```
+{ level: 'INFO', src: 'EtlMk:MongoToKafka:onChange', message: 'Event published', data: { operationType: 'insert', topic: 'orders.events', durationMs: 12 } }
+```
+
+**Note:** Set `KOZEN_LOG_LEVEL=DEBUG` to see full document payloads in the logs. Keep
+`INFO` in production to avoid logging PII.
+
+---
+
+## 📚 References
 
 - [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration) — full variable reference
 - [Delegate pattern](https://github.com/kozen-labs/etl-mk/wiki/Delegate) — writing transform handlers
-- [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) — CLI flags and actions
+- [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) — all CLI flags and actions
+- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki) — framework documentation
+- [MongoDB Change Streams](https://www.mongodb.com/docs/manual/changeStreams/) — official MongoDB documentation
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+
+---
+
+← Previous: [Home](https://github.com/kozen-labs/etl-mk/wiki) | Next: [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration) →

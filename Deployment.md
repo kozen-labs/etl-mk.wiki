@@ -1,13 +1,16 @@
 # 🔧 Deployment with Docker Compose
 
-This tutorial shows how to deploy `@kozen/etl-mk` as a production-ready service using
-Docker Compose. You will stand up a full stack: Zookeeper, Kafka, a Kafka UI, a local
-MongoDB replica set, and the ETL module itself, all wired together and configured with
-example delegates.
+This tutorial shows how to deploy `@kozen/etl-mk` as two independent production-ready
+services using Docker Compose. You will stand up a full stack: Zookeeper, Kafka, a Kafka
+UI, a local MongoDB replica set, and **two separate ETL services**, each with its own
+lifecycle, restarts, and logs.
 
-By the end you will have a running bidirectional pipeline:
-- **MK:** MongoDB `orders` collection → Kafka topic `orders.events`
-- **KM:** Kafka topic `orders.events` → MongoDB `orders_archive` collection
+By the end you will have two independent running pipelines:
+- **`etl-mk` service:** MongoDB `orders` collection → Kafka topic `orders.events`
+- **`etl-km` service:** Kafka topic `orders.events` → MongoDB `orders_archive` collection
+
+Splitting the two services lets you scale, restart, or deploy each pipeline independently
+without affecting the other.
 
 ---
 
@@ -37,14 +40,24 @@ Expected layout when complete:
 
 ```
 etl-orders/
-├── docker-compose.yml    ← full stack definition
-├── Dockerfile            ← ETL service image
-├── package.json          ← ETL service dependencies
-├── .env                  ← secrets and configuration (not committed)
+├── docker-compose.yml    ← full stack definition (two ETL services)
+├── Dockerfile            ← shared image for both ETL services
+├── package.json          ← shared runtime dependencies
+├── .env.mk               ← MK pipeline config only
+├── .env.km               ← KM pipeline config only
 └── delegates/
     ├── orders.mjs        ← MK delegate: MongoDB change → Kafka message
     └── archive.mjs       ← KM delegate: Kafka message → MongoDB document
 ```
+
+Both ETL services share the same Docker image. The `command:` override in
+`docker-compose.yml` selects which pipeline each container runs.
+
+**Why two separate env files?** The ETL module activates a pipeline whenever its
+configuration variables are present in the environment. If both `KOZEN_ETL_MK_*` and
+`KOZEN_ETL_KM_*` variables exist in the same container, both pipelines start — exactly
+what we want to avoid. Giving each service its own env file ensures each container sees
+only the variables for its pipeline.
 
 ---
 
@@ -127,8 +140,8 @@ IoC container to resolve other registered services (e.g., `@kozen/secret`).
 
 ### 📝 4. Create package.json for the ETL service
 
-This `package.json` is for the Docker image; it declares only the runtime dependencies
-needed inside the container.
+This `package.json` is for the Docker image; it is shared by both ETL services and
+declares only the runtime dependencies needed inside the container.
 
 ```json
 {
@@ -144,10 +157,10 @@ needed inside the container.
 
 ---
 
-### 📝 5. Create the Dockerfile
+### 📝 5. Create the shared Dockerfile
 
-The image installs `@kozen/etl-mk` from npm and copies the delegate files into the image.
-The `@kozen/engine` binary (`kozen`) is available via `npx` after installation.
+A single image is built once and reused by both services. The `command:` in
+`docker-compose.yml` selects the pipeline action at runtime.
 
 ```dockerfile
 # Dockerfile
@@ -162,8 +175,8 @@ RUN npm ci --omit=dev
 # Copy delegate files
 COPY delegates/ ./delegates/
 
-# Default command — overridable via docker compose `command:`
-CMD ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl:start"]
+# Default command — overridden by each service in docker-compose.yml
+CMD ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl:mk:start"]
 ```
 
 **Note:** The delegates directory is baked into the image. If you need to update delegates
@@ -175,13 +188,16 @@ volumes:
 
 ---
 
-### 📝 6. Create the environment file
+### 📝 6. Create the environment files
+
+Each service gets its **own** env file containing only the variables for its pipeline.
+This prevents the ETL module from activating both pipelines in a single container.
+
+**`.env.mk`** — loaded exclusively by the `etl-mk` service:
 
 ```bash
-# .env — DO NOT commit this file
-# Fill in real connection strings before running.
+# .env.mk — MongoDB → Kafka pipeline only. DO NOT commit this file.
 
-# ── MK pipeline: MongoDB → Kafka ──────────────────────────────────────────────
 KOZEN_ETL_MK_SOURCE_URI=mongodb://mongodb:27017/mydb?replicaSet=rs0
 KOZEN_ETL_MK_SOURCE_DATABASE=mydb
 KOZEN_ETL_MK_SOURCE_COLLECTION=orders
@@ -190,7 +206,15 @@ KOZEN_ETL_MK_DESTINATION_TOPIC=orders.events
 KOZEN_ETL_MK_DELEGATE_FILE=/app/delegates/orders.mjs
 # KOZEN_ETL_MK_DLQ_TOPIC=orders.events-dlq
 
-# ── KM pipeline: Kafka → MongoDB ──────────────────────────────────────────────
+KOZEN_LOG_LEVEL=INFO
+KOZEN_LOG_TYPE=object
+```
+
+**`.env.km`** — loaded exclusively by the `etl-km` service:
+
+```bash
+# .env.km — Kafka → MongoDB pipeline only. DO NOT commit this file.
+
 KOZEN_ETL_KM_SOURCE_BROKERS=kafka:29092
 KOZEN_ETL_KM_SOURCE_TOPIC=orders.events
 KOZEN_ETL_KM_SOURCE_GROUP_ID=etl-orders-group
@@ -203,9 +227,15 @@ KOZEN_ETL_KM_DELEGATE_FILE=/app/delegates/archive.mjs
 # KOZEN_ETL_KM_RETRY_ATTEMPTS=3
 # KOZEN_ETL_KM_RETRY_DELAY_MS=1000
 
-# ── Common ────────────────────────────────────────────────────────────────────
 KOZEN_LOG_LEVEL=INFO
 KOZEN_LOG_TYPE=object
+```
+
+Add both files to `.gitignore`:
+
+```bash
+echo ".env.mk" >> .gitignore
+echo ".env.km" >> .gitignore
 ```
 
 **Note:** Kafka brokers use the **internal** address `kafka:29092` (container-to-container
@@ -216,12 +246,15 @@ communication). If you also connect from the host (e.g., from a local test scrip
 
 ### 📝 7. Create docker-compose.yml
 
-This file defines the full stack. Key differences from the example in `tmp/mq.kafka/`:
+This file defines the full stack with **two independent ETL services**. Both services are
+built from the same image; the `command:` override selects which pipeline each container
+runs. Key points:
 
-- **Kafka dual listeners**: `PLAINTEXT://localhost:9092` for host access, `PLAINTEXT_INTERNAL://kafka:29092` for container-to-container. Without this, the ETL container gets `localhost:9092` from Kafka's metadata response and cannot connect.
+- **Kafka dual listeners**: `PLAINTEXT://localhost:9092` for host access, `PLAINTEXT_INTERNAL://kafka:29092` for container-to-container. Without this, the ETL containers get `localhost:9092` from Kafka's metadata response and cannot connect.
 - **Kafka UI**: bootstrap servers fixed to `kafka:29092` (the original example pointed to Zookeeper, which is incorrect).
 - **MongoDB replica set**: change streams require a replica set; a `mongo-init` sidecar initialises it on first start.
-- **etl-mk service**: waits for Kafka and MongoDB to be healthy before starting.
+- **`etl-mk` service**: runs the MongoDB→Kafka pipeline (`etl:mk:start`). Loads only `.env.mk`, so no KM variables are present and the KM pipeline is never activated.
+- **`etl-km` service**: runs the Kafka→MongoDB pipeline (`etl:km:start`). Loads only `.env.km`, so no MK variables are present and the MK pipeline is never activated. Can be scaled or restarted independently of `etl-mk`.
 
 ```yaml
 # docker-compose.yml
@@ -319,13 +352,36 @@ services:
       "try { rs.status() } catch(e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongodb:27017' }] }) }"
     restart: "no"
 
-  # ── ETL service ───────────────────────────────────────────────────────────────
+  # ── MK service: MongoDB → Kafka ───────────────────────────────────────────────
+  # env_file: .env.mk — only MK variables; KM pipeline is never activated here.
   etl-mk:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: etl-mk
-    env_file: .env
+    command: ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl:mk:start"]
+    env_file: .env.mk
+    depends_on:
+      kafka:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    restart: on-failure
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ── KM service: Kafka → MongoDB ───────────────────────────────────────────────
+  # env_file: .env.km — only KM variables; MK pipeline is never activated here.
+  etl-km:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: etl-km
+    command: ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl:km:start"]
+    env_file: .env.km
     depends_on:
       kafka:
         condition: service_healthy
@@ -349,35 +405,54 @@ volumes:
 ### 🧑‍💻 8. Build and start the stack
 
 ```bash
-# Build the ETL image
+# Build the shared ETL image (used by both services)
 docker compose build etl-mk
 
 # Start the full stack (detached)
 docker compose up -d
 
-# Follow ETL logs
+# Follow logs for the MK service (MongoDB → Kafka)
 docker compose logs -f etl-mk
+
+# Follow logs for the KM service (Kafka → MongoDB)
+docker compose logs -f etl-km
+
+# Follow both ETL services at once
+docker compose logs -f etl-mk etl-km
 ```
 
 Expected log output on a healthy start:
 
 ```
-etl-mk  | { level: 'INFO', src: 'EtlMk:KafkaProducer:connect',  message: 'Kafka producer connected',  data: { brokers: ['kafka:29092'], clientId: 'etl-mk' } }
-etl-mk  | { level: 'INFO', src: 'EtlMk:KafkaConsumer:connect',  message: 'Kafka consumer connected',  data: { brokers: ['kafka:29092'], groupId: 'etl-orders-group' } }
-etl-mk  | { level: 'INFO', src: 'EtlMk:MongoWriter:connect',    message: 'MongoDB writer connected' }
-etl-mk  | { level: 'INFO', src: 'EtlMk:MongoToKafka:start',     message: 'Change stream opened',      data: { database: 'mydb', collection: 'orders' } }
-etl-mk  | { level: 'INFO', src: 'EtlMk:KafkaToMongo:start',     message: 'Pipeline started',          data: { topic: 'orders.events', collection: 'orders_archive' } }
+etl-mk  | { level: 'INFO', src: 'EtlMk:KafkaProducer:connect', message: 'Kafka producer connected', data: { brokers: ['kafka:29092'] } }
+etl-mk  | { level: 'INFO', src: 'EtlMk:MongoToKafka:start',    message: 'Change stream opened',     data: { database: 'mydb', collection: 'orders' } }
+
+etl-km  | { level: 'INFO', src: 'EtlKm:KafkaConsumer:connect', message: 'Kafka consumer connected', data: { brokers: ['kafka:29092'], groupId: 'etl-orders-group' } }
+etl-km  | { level: 'INFO', src: 'EtlKm:MongoWriter:connect',   message: 'MongoDB writer connected' }
+etl-km  | { level: 'INFO', src: 'EtlKm:KafkaToMongo:start',    message: 'Pipeline started',         data: { topic: 'orders.events', collection: 'orders_archive' } }
+```
+
+You can restart each service independently without touching the other:
+
+```bash
+docker compose restart etl-mk   # restart only the MongoDB→Kafka pipeline
+docker compose restart etl-km   # restart only the Kafka→MongoDB pipeline
 ```
 
 ---
 
 ### ✅ 9. Validate the pipeline
 
-**Validate configuration before starting** (runs the service in validate mode):
+**Validate each service before starting** (runs the service in validate mode):
 
 ```bash
+# Validate the MK pipeline (MongoDB → Kafka)
 docker compose run --rm etl-mk \
-  npx kozen --moduleLoad=@kozen/etl-mk --action=etl:validate
+  npx kozen --moduleLoad=@kozen/etl-mk --action=etl:mk:validate
+
+# Validate the KM pipeline (Kafka → MongoDB)
+docker compose run --rm etl-km \
+  npx kozen --moduleLoad=@kozen/etl-mk --action=etl:km:validate
 ```
 
 **Check all services are running:**
@@ -394,6 +469,7 @@ kafka-ui      Up              0.0.0.0:8181->8080/tcp
 mongodb       Up (healthy)    0.0.0.0:27017->27017/tcp
 mongo-init    Exited (0)
 etl-mk        Up
+etl-km        Up
 ```
 
 **Open Kafka UI** at [http://localhost:8181](http://localhost:8181): the `local` cluster
@@ -416,15 +492,15 @@ mongosh "mongodb://localhost:27017/mydb?replicaSet=rs0" --eval '
 '
 ```
 
-Watch the ETL logs:
+Watch both ETL service logs:
 
 ```bash
-docker compose logs -f etl-mk
+docker compose logs -f etl-mk etl-km
 ```
 
 ```
-etl-mk  | { level: 'INFO', src: 'EtlMk:MongoToKafka:onChange', message: 'Event published', data: { operationType: 'insert', topic: 'orders.events', durationMs: 8 } }
-etl-mk  | { level: 'INFO', src: 'EtlMk:KafkaToMongo:onMessage', message: 'Message written', data: { collection: 'orders_archive' } }
+etl-mk  | { level: 'INFO', src: 'EtlMk:MongoToKafka:onChange',  message: 'Event published',  data: { operationType: 'insert', topic: 'orders.events', durationMs: 8 } }
+etl-km  | { level: 'INFO', src: 'EtlKm:KafkaToMongo:onMessage', message: 'Message written',  data: { collection: 'orders_archive' } }
 ```
 
 Confirm the archived document:
@@ -439,19 +515,26 @@ mongosh "mongodb://localhost:27017/mydb?replicaSet=rs0" --eval '
 
 ## ❌ Troubleshooting
 
-### etl-mk exits immediately with "No delegates defined"
+### etl-mk or etl-km exits immediately with "No delegates defined"
 
-The `.env` file is not being loaded, or `KOZEN_ETL_MK_DELEGATE_FILE` is not set.
-Check that `.env` exists and that the delegate path inside the container is `/app/delegates/orders.mjs`.
+The env file for that service is not being loaded, or the `DELEGATE_FILE` variable is
+missing. Check that `.env.mk` and `.env.km` both exist and that the delegate paths inside
+the container are correct.
 
 ```bash
 docker compose run --rm etl-mk printenv | grep KOZEN
+docker compose run --rm etl-km printenv | grep KOZEN
 ```
+
+Each service should show **only** its own pipeline variables. If you see both
+`KOZEN_ETL_MK_*` and `KOZEN_ETL_KM_*` in the same container, you are still using a
+shared `.env` file — split it into `.env.mk` and `.env.km` as described in Step 6.
 
 ### Kafka connection refused: `localhost:9092`
 
-The ETL container is using `localhost:9092` instead of `kafka:29092`. Verify that `.env`
-sets `KOZEN_ETL_MK_DESTINATION_BROKERS=kafka:29092` and `KOZEN_ETL_KM_SOURCE_BROKERS=kafka:29092`.
+An ETL container is using `localhost:9092` instead of `kafka:29092`. Verify that
+`.env.mk` sets `KOZEN_ETL_MK_DESTINATION_BROKERS=kafka:29092` and `.env.km` sets
+`KOZEN_ETL_KM_SOURCE_BROKERS=kafka:29092`.
 `localhost` inside a container resolves to the container itself, not the host.
 
 ### MongoDB: "not primary and secondaryOk=false"
@@ -480,6 +563,16 @@ successfully.
 Confirm the consumer group ID (`KOZEN_ETL_KM_SOURCE_GROUP_ID`) and topic name match.
 Kafka UI at [http://localhost:8181](http://localhost:8181) → Topics → `orders.events` →
 Consumer Groups shows active consumers.
+
+### Only one ETL service is failing
+
+Because `etl-mk` and `etl-km` are independent services, a failure in one does not affect
+the other. Use `docker compose logs etl-mk` or `docker compose logs etl-km` to inspect
+each service in isolation. Restart only the affected service:
+
+```bash
+docker compose restart etl-mk   # or etl-km
+```
 
 ---
 

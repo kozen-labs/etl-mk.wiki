@@ -18,7 +18,7 @@ npx kozen --moduleLoad=@kozen/etl-mk --action=etl:<action> [flags]
 
 ---
 
-## ⚙️ MK pipeline flags — MongoDB → Kafka
+## ⚙️ MK pipeline flags: MongoDB → Kafka
 
 | Flag | Env var | Default |
 |---|---|---|
@@ -35,7 +35,7 @@ npx kozen --moduleLoad=@kozen/etl-mk --action=etl:<action> [flags]
 
 ---
 
-## ⚙️ KM pipeline flags — Kafka → MongoDB
+## ⚙️ KM pipeline flags: Kafka → MongoDB
 
 | Flag | Env var | Default |
 |---|---|---|
@@ -106,10 +106,10 @@ Dead-letter and retry behaviour are described in the [Delegate](https://github.c
 
 ## 📚 References
 
-- [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration) — full environment variable reference
-- [Delegate](https://github.com/kozen-labs/etl-mk/wiki/Delegate) — writing handlers and DLQ behaviour
-- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki) — `--moduleLoad`, `--envFile`, and engine flags
-- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+- [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration): full environment variable reference
+- [Delegate](https://github.com/kozen-labs/etl-mk/wiki/Delegate): writing handlers and DLQ behaviour
+- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki): `--moduleLoad`, `--envFile`, and engine flags
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---
 

@@ -2,7 +2,7 @@
 
 This tutorial shows how to deploy `@kozen/etl-mk` as a production-ready service using
 Docker Compose. You will stand up a full stack: Zookeeper, Kafka, a Kafka UI, a local
-MongoDB replica set, and the ETL module itself — all wired together and configured with
+MongoDB replica set, and the ETL module itself, all wired together and configured with
 example delegates.
 
 By the end you will have a running bidirectional pipeline:
@@ -91,7 +91,7 @@ export async function update(change, tools) {
 // Omit delete/replace handlers to skip those operation types silently.
 ```
 
-**Note:** `tools.setMessageKey(orderId)` overrides the Kafka message key — useful for
+**Note:** `tools.setMessageKey(orderId)` overrides the Kafka message key, useful for
 partition routing. `tools.setMessageHeaders({ 'x-source': 'orders-etl' })` adds Kafka
 headers. Both are optional.
 
@@ -127,7 +127,7 @@ IoC container to resolve other registered services (e.g., `@kozen/secret`).
 
 ### 📝 4. Create package.json for the ETL service
 
-This `package.json` is for the Docker image — it declares only the runtime dependencies
+This `package.json` is for the Docker image; it declares only the runtime dependencies
 needed inside the container.
 
 ```json
@@ -210,7 +210,7 @@ KOZEN_LOG_TYPE=object
 
 **Note:** Kafka brokers use the **internal** address `kafka:29092` (container-to-container
 communication). If you also connect from the host (e.g., from a local test script), use
-`localhost:9092` — these are two listeners on the same broker, explained in Step 7.
+`localhost:9092`; these are two listeners on the same broker, explained in Step 7.
 
 ---
 
@@ -218,10 +218,10 @@ communication). If you also connect from the host (e.g., from a local test scrip
 
 This file defines the full stack. Key differences from the example in `tmp/mq.kafka/`:
 
-- **Kafka dual listeners** — `PLAINTEXT://localhost:9092` for host access, `PLAINTEXT_INTERNAL://kafka:29092` for container-to-container. Without this, the ETL container gets `localhost:9092` from Kafka's metadata response and cannot connect.
-- **Kafka UI** — bootstrap servers fixed to `kafka:9092` (the original example pointed to Zookeeper, which is incorrect).
-- **MongoDB replica set** — change streams require a replica set; a `mongo-init` sidecar initialises it on first start.
-- **etl-mk service** — waits for Kafka and MongoDB to be healthy before starting.
+- **Kafka dual listeners**: `PLAINTEXT://localhost:9092` for host access, `PLAINTEXT_INTERNAL://kafka:29092` for container-to-container. Without this, the ETL container gets `localhost:9092` from Kafka's metadata response and cannot connect.
+- **Kafka UI**: bootstrap servers fixed to `kafka:29092` (the original example pointed to Zookeeper, which is incorrect).
+- **MongoDB replica set**: change streams require a replica set; a `mongo-init` sidecar initialises it on first start.
+- **etl-mk service**: waits for Kafka and MongoDB to be healthy before starting.
 
 ```yaml
 # docker-compose.yml
@@ -396,7 +396,7 @@ mongo-init    Exited (0)
 etl-mk        Up
 ```
 
-**Open Kafka UI** at [http://localhost:8181](http://localhost:8181) — the `local` cluster
+**Open Kafka UI** at [http://localhost:8181](http://localhost:8181): the `local` cluster
 should show the broker connected and the `orders.events` topic created.
 
 ---
@@ -485,13 +485,13 @@ Consumer Groups shows active consumers.
 
 ## 📚 References
 
-- [Get Started](https://github.com/kozen-labs/etl-mk/wiki/Get-Started) — first-run walkthrough
-- [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration) — full variable reference
-- [Delegate Pattern](https://github.com/kozen-labs/etl-mk/wiki/Delegate) — writing MK and KM handlers
-- [Confluent Platform Docker Images](https://docs.confluent.io/platform/current/installation/docker/image-reference.html)
-- [MongoDB Change Streams](https://www.mongodb.com/docs/manual/changeStreams/) — replica set requirements
-- [Kafka UI](https://github.com/provectus/kafka-ui) — open source Kafka management UI
-- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+- [Get Started](https://github.com/kozen-labs/etl-mk/wiki/Get-Started): first-run walkthrough
+- [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration): full variable reference
+- [Delegate Pattern](https://github.com/kozen-labs/etl-mk/wiki/Delegate): writing MK and KM handlers
+- [Confluent Platform Docker Images](https://docs.confluent.io/platform/current/installation/docker/image-reference.html): official Confluent image reference
+- [MongoDB Change Streams](https://www.mongodb.com/docs/manual/changeStreams/): replica set requirements
+- [Kafka UI](https://github.com/provectus/kafka-ui): open source Kafka management UI
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---
 

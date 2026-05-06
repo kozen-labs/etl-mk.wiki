@@ -1,7 +1,13 @@
 # 🚀 Get Started
 
-`@kozen/etl-mk` requires Node.js 18 or later and the Kozen engine CLI. A Kafka cluster
-and a MongoDB replica set or Atlas cluster must be reachable from your environment.
+---
+
+## 🔧 Prerequisites
+
+- **Node.js 18 or later**: required by the Kozen engine and `@kozen/etl-mk`
+- **`@kozen/engine`** installed in your project (peer dependency)
+- **Kafka cluster** reachable from your environment (local or remote)
+- **MongoDB replica set or Atlas cluster**: required for change streams (MK pipeline)
 
 ---
 
@@ -63,7 +69,7 @@ export async function message(msg, tools) {
 ```
 
 **Note:** Return `null` or `undefined` from any handler to skip that event. Omit
-handlers for operation types you do not care about — they are silently skipped.
+handlers for operation types you do not care about; they are silently skipped.
 
 ### 📝 3. Create an environment file
 
@@ -90,7 +96,7 @@ KOZEN_LOG_TYPE=object
 
 **Note:** Templates for each direction are in `cfg/`: `env.mongo-to-kafka.example`,
 `env.kafka-to-mongo.example`, and `env.bidirectional.example`. If you prefer, export
-the variables at the OS level — the `--envFile` flag is then not required.
+the variables at the OS level; the `--envFile` flag is then not required.
 For the full variable reference, see [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration).
 
 ### ✅ 4. Validate configuration
@@ -107,7 +113,7 @@ Expected output on success:
 { level: 'INFO', src: 'EtlMk:EtlCLIController:validate', message: 'Configuration valid', data: { mk: true, km: false } }
 ```
 
-**Note:** `etl:validate` checks configuration completeness only — it does not connect to
+**Note:** `etl:validate` checks configuration completeness only; it does not connect to
 Kafka or MongoDB. If connectivity testing is required, start the pipeline and observe the
 first log lines.
 
@@ -142,12 +148,12 @@ When a document is inserted into `orders`:
 
 ## 📚 References
 
-- [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration) — full variable reference
-- [Delegate pattern](https://github.com/kozen-labs/etl-mk/wiki/Delegate) — writing transform handlers
-- [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) — all CLI flags and actions
-- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki) — framework documentation
-- [MongoDB Change Streams](https://www.mongodb.com/docs/manual/changeStreams/) — official MongoDB documentation
-- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+- [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration): full variable reference
+- [Delegate pattern](https://github.com/kozen-labs/etl-mk/wiki/Delegate): writing transform handlers
+- [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI): all CLI flags and actions
+- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki): framework documentation
+- [MongoDB Change Streams](https://www.mongodb.com/docs/manual/changeStreams/): official MongoDB documentation
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---
 

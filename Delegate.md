@@ -6,7 +6,7 @@ dispatches each event or message to the appropriate handler.
 
 ---
 
-## 🧠 MK delegate — MongoDB → Kafka
+## 🧠 MK delegate: MongoDB → Kafka
 
 Export named functions matching [MongoDB change stream operation types](https://www.mongodb.com/docs/manual/reference/change-events/). The return value becomes the Kafka message payload. Return `null` or `undefined` to skip publishing for that event.
 
@@ -52,12 +52,12 @@ The second argument to each handler is a `tools` object (`IEtlMongoToKafkaTools`
 | `tools.collection` | `Collection` | Live `Collection` instance for the source collection |
 | `tools.dbName` | `string` | Source database name |
 | `tools.collectionName` | `string` | Source collection name |
-| `tools.flow` | `string` | Flow ID — carry this through any custom logs for traceability |
-| `tools.assistant` | `IIoC` | Kozen IoC container — use to resolve other registered services |
+| `tools.flow` | `string` | Flow ID; carry this through any custom logs for traceability |
+| `tools.assistant` | `IIoC` | Kozen IoC container; use to resolve other registered services |
 
 ---
 
-## 🧠 KM delegate — Kafka → MongoDB
+## 🧠 KM delegate: Kafka → MongoDB
 
 Export a `message`, `on`, or `default` function. The return value is written to the MongoDB
 collection. Return `null` or `undefined` to skip the write.
@@ -95,8 +95,8 @@ The second argument to each handler is an `ITriggerTools` object:
 
 | Extension | Format detected |
 |---|---|
-| `.mjs` | ESM (`import`/`export`) — auto-detected |
-| `.cjs` | CommonJS (`require`/`module.exports`) — auto-detected |
+| `.mjs` | ESM (`import`/`export`), auto-detected |
+| `.cjs` | CommonJS (`require`/`module.exports`), auto-detected |
 | `.js` | CJS by default; set `KOZEN_ETL_DELEGATE_TYPE=esm` to override |
 
 **Note:** Set `KOZEN_ETL_DELEGATE_TYPE=esm` when your `.js` delegate uses ES module syntax
@@ -130,7 +130,7 @@ When a delegate throws or a MongoDB write fails, the pipeline retries up to
 (`retryDelayMs × attempt`). After all retries are exhausted, the message is routed to the
 dead-letter Kafka topic and the offset is committed.
 
-The Kafka offset is committed **only after** a successful write or DLQ routing — this
+The Kafka offset is committed **only after** a successful write or DLQ routing, which
 ensures at-least-once delivery.
 
 DLQ record shape:
@@ -151,10 +151,10 @@ traceability.
 
 ## 📚 References
 
-- [MongoDB Change Events](https://www.mongodb.com/docs/manual/reference/change-events/) — full operation type reference
-- [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration) — DLQ topic and retry variables
-- [API Reference](https://github.com/kozen-labs/etl-mk/wiki/API) — `IEtlMongoToKafkaTools` and `IKafkaDelegate` types
-- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+- [MongoDB Change Events](https://www.mongodb.com/docs/manual/reference/change-events/): full operation type reference
+- [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration): DLQ topic and retry variables
+- [API Reference](https://github.com/kozen-labs/etl-mk/wiki/API): `IEtlMongoToKafkaTools` and `IKafkaDelegate` types
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---
 

@@ -125,7 +125,7 @@ Runs `MongoToKafkaService.start()` and `KafkaToMongoService.start()` concurrentl
 whichever directions have a delegate configured.
 
 - Returns `{ await: true }` when at least one pipeline started.
-- Returns `{ await: false }` when neither direction has a delegate — the process exits.
+- Returns `{ await: false }` when neither direction has a delegate; the process exits.
 
 ```typescript
 const pipeline = ioc.resolveSync<EtlPipelineService>('etl-mk:pipeline');
@@ -144,7 +144,7 @@ Extends `ChangeStreamService` from `@kozen/trigger`.
 | Method | Signature | Description |
 |---|---|---|
 | `start` | `(options: IEtlOptions) => Promise<void>` | Connects the Kafka producer then opens the change stream cursor |
-| `onChange` | `(change, delegate?, tools?) => Promise<void>` | Override hook — captures handler return value as Kafka payload |
+| `onChange` | `(change, delegate?, tools?) => Promise<void>` | Override hook; captures handler return value as Kafka payload |
 | `stop` | `() => Promise<void>` | Disconnects the producer and closes the cursor |
 
 ---
@@ -163,7 +163,7 @@ Kafka consumer that writes transformed messages to MongoDB with retry and DLQ ro
 
 ## 🏭 KafkaProducerService
 
-Manages a single KafkaJS producer connection. Use `lifetime: 'transient'` in IoC — one
+Manages a single KafkaJS producer connection. Use `lifetime: 'transient'` in IoC; one
 instance per pipeline run.
 
 | Method | Signature | Description |
@@ -226,10 +226,10 @@ const delegate = await loader.loadFromFile('/app/delegates/orders.mjs');
 
 Selects and invokes the correct handler from a loaded delegate object. Handler selection:
 
-1. `delegate[operationType]` — specific named handler (e.g., `insert`, `update`)
-2. `delegate.message` — generic message handler
-3. `delegate.on` — alias for generic handler
-4. `delegate.default` — catch-all handler
+1. `delegate[operationType]`: specific named handler (e.g., `insert`, `update`)
+2. `delegate.message`: generic message handler
+3. `delegate.on`: alias for generic handler
+4. `delegate.default`: catch-all handler
 5. Returns `event` unchanged when no handler is found.
 
 ```typescript
@@ -240,10 +240,10 @@ const result = await loader.dispatch(delegate, changeEvent, tools, 'insert');
 
 ## 📚 References
 
-- [Delegate Pattern](https://github.com/kozen-labs/etl-mk/wiki/Delegate) — handler signatures and DLQ details
-- [Kozen Integration](https://github.com/kozen-labs/etl-mk/wiki/Kozen-Integration) — IoC token reference
-- [Kozen Engine — Public API](https://github.com/kozen-labs/engine/wiki) — `BaseService`, `IIoC`, `IDependency`
-- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+- [Delegate Pattern](https://github.com/kozen-labs/etl-mk/wiki/Delegate): handler signatures and DLQ details
+- [Kozen Integration](https://github.com/kozen-labs/etl-mk/wiki/Kozen-Integration): IoC token reference
+- [Kozen Engine: Public API](https://github.com/kozen-labs/engine/wiki): `BaseService`, `IIoC`, `IDependency`
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---
 

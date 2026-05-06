@@ -5,12 +5,12 @@ prefix: `MK_` (MongoDB → Kafka) or `KM_` (Kafka → MongoDB).
 
 **Priority order:** CLI flag → environment variable (or `.env` file via `--envFile`) → default value.
 
-Each variable also has an equivalent CLI flag — see [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) for the flag names.
+Each variable also has an equivalent CLI flag. See [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) for the flag names.
 For engine-level variables (`KOZEN_LOG_LEVEL`, `KOZEN_STACK`, etc.), see the [Kozen Engine wiki](https://github.com/kozen-labs/engine/wiki).
 
 ---
 
-## ⚙️ MK pipeline — MongoDB → Kafka
+## ⚙️ MK pipeline: MongoDB → Kafka
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -21,7 +21,7 @@ For engine-level variables (`KOZEN_LOG_LEVEL`, `KOZEN_STACK`, etc.), see the [Ko
 | `KOZEN_ETL_MK_DESTINATION_TOPIC` | yes | — | Kafka topic to publish to |
 | `KOZEN_ETL_MK_DESTINATION_CLIENT_ID` | no | `etl-mk` | Kafka producer client ID |
 | `KOZEN_ETL_MK_DESTINATION_SSL` | no | `false` | Set `true` to enable TLS for Kafka |
-| `KOZEN_ETL_MK_DELEGATE_FILE` | yes* | — | Absolute path to the MK delegate file — **setting this variable enables the pipeline** |
+| `KOZEN_ETL_MK_DELEGATE_FILE` | yes* | — | Absolute path to the MK delegate file. **Setting this variable enables the pipeline.** |
 | `KOZEN_ETL_MK_DELEGATE_KEY` | no | `etl-mk:delegate:source` | IoC registration key for the delegate |
 | `KOZEN_ETL_MK_DLQ_TOPIC` | no | `<topic>-dlq` | Dead-letter Kafka topic |
 
@@ -29,7 +29,7 @@ For engine-level variables (`KOZEN_LOG_LEVEL`, `KOZEN_STACK`, etc.), see the [Ko
 
 ---
 
-## ⚙️ KM pipeline — Kafka → MongoDB
+## ⚙️ KM pipeline: Kafka → MongoDB
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -41,7 +41,7 @@ For engine-level variables (`KOZEN_LOG_LEVEL`, `KOZEN_STACK`, etc.), see the [Ko
 | `KOZEN_ETL_KM_DESTINATION_URI` | yes | — | MongoDB connection string |
 | `KOZEN_ETL_KM_DESTINATION_DATABASE` | yes | — | Database to write to |
 | `KOZEN_ETL_KM_DESTINATION_COLLECTION` | yes | — | Collection to write to |
-| `KOZEN_ETL_KM_DELEGATE_FILE` | yes* | — | Absolute path to the KM delegate file — **setting this variable enables the pipeline** |
+| `KOZEN_ETL_KM_DELEGATE_FILE` | yes* | — | Absolute path to the KM delegate file. **Setting this variable enables the pipeline.** |
 | `KOZEN_ETL_KM_DELEGATE_KEY` | no | `etl-mk:delegate:destination` | IoC registration key for the delegate |
 | `KOZEN_ETL_KM_DESTINATION_WRITE_MODE` | no | `insert` | `insert` or `upsert` (upserts on `_id`) |
 | `KOZEN_ETL_KM_DLQ_TOPIC` | no | `<topic>-dlq` | Dead-letter Kafka topic |
@@ -95,7 +95,7 @@ A pipeline direction is active **only when its delegate file variable is set**:
 
 ## 🔐 Security notes
 
-- Store connection strings in environment variables or a secret manager — never in source code.
+- Store connection strings in environment variables or a secret manager. Never commit them to source code.
 - Use `mongodb+srv://` URIs with TLS, or append `?tls=true` to standard URIs.
 - Set `KOZEN_ETL_MK_DESTINATION_SSL=true` and `KOZEN_ETL_KM_SOURCE_SSL=true` in production.
 - Use `@kozen/secret` to inject credentials via the Kozen IoC container for zero-cleartext pipelines.
@@ -105,9 +105,9 @@ A pipeline direction is active **only when its delegate file variable is set**:
 
 ## 📚 References
 
-- [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI) — CLI flag names for all variables
-- [Kozen Engine — Configuration](https://github.com/kozen-labs/engine/wiki) — engine-level variables
-- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+- [ETL via CLI](https://github.com/kozen-labs/etl-mk/wiki/ETL-via-CLI): CLI flag names for all variables
+- [Kozen Engine: Configuration](https://github.com/kozen-labs/engine/wiki): engine-level variables
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---
 

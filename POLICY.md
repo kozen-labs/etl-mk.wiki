@@ -12,7 +12,7 @@ included in the `LICENSE` file at the root of the repository.
 
 ## 🎯 Purpose and Vision
 
-Kozen ETL MongoDB — Kafka aims to eliminate the infrastructure boilerplate that engineers
+Kozen ETL MongoDB - Kafka aims to eliminate the infrastructure boilerplate that engineers
 write repeatedly when connecting MongoDB change streams to Kafka topics, or Kafka messages
 to MongoDB collections. The module provides a stable, tested, IoC-native integration layer
 so teams can focus on business logic instead of plumbing.
@@ -25,7 +25,7 @@ The following modules are maintained under the Kozen ecosystem:
 
 | Module | Description |
 |---|---|
-| [`@kozen/engine`](https://github.com/kozen-labs/engine) | Kozen Task Execution Framework — CLI, MCP, IoC container |
+| [`@kozen/engine`](https://github.com/kozen-labs/engine) | Kozen Task Execution Framework: CLI, MCP, IoC container |
 | [`@kozen/trigger`](https://github.com/kozen-labs/trigger) | Self-hosted MongoDB change stream triggers |
 | [`@kozen/secret`](https://github.com/kozen-labs/secret) | AWS + MongoDB CSFLE secret management |
 | [`@kozen/iam-rectification`](https://github.com/kozen-labs/iam-rectification) | MongoDB IAM role and permission validation |
@@ -42,8 +42,8 @@ before opening a PR. All contributions must follow the code standards described 
 
 | Branch | Purpose |
 |---|---|
-| `main` | Stable releases — tagged and published to npm |
-| `develop` | Integration branch — all PRs target this branch |
+| `main` | Stable releases; tagged and published to npm |
+| `develop` | Integration branch; all PRs target this branch |
 | `feat/*` | New features |
 | `fix/*` | Bug fixes |
 | `chore/*` | Maintenance (deps, build, docs) |
@@ -63,7 +63,7 @@ Create branches from `develop`. Open PRs against `develop`. Only the maintainer 
 
 - Language: TypeScript, strict mode.
 - OOP first; composition over inheritance; no class hierarchy deeper than two levels.
-- Dependency injection through the Kozen IoC container — never `new ServiceClass()` inside
+- Dependency injection through the Kozen IoC container. Never use `new ServiceClass()` inside
   business logic.
 - JSDoc on all public classes and methods: one line, WHY not WHAT, no usage examples in
   JSDoc comments (put examples in `src/docs/etl-mk.txt`).
@@ -83,7 +83,7 @@ KOZEN_ETL_*      Shared / common
 
 1. Bump version: `npm version patch|minor|major`
 2. Build and verify: `npm run build && npm pack --dry-run`
-   — confirm `dist/docs/etl-mk.txt` and `cfg/` are included; `src/` is not.
+   Confirm `dist/docs/etl-mk.txt` and `cfg/` are included; `src/` is not.
 3. Merge `develop` → `main`, push the version tag.
 4. `npm publish` from a clean `main` checkout.
 
@@ -109,4 +109,4 @@ recommend thorough testing in non-production environments before deployment.
 
 ---
 
-← Previous: [Deployment](https://github.com/kozen-labs/etl-mk/wiki/Deployment) | Next: — →
+← Previous: [Home](https://github.com/kozen-labs/etl-mk/wiki) | Next: — →

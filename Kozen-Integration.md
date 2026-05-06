@@ -39,7 +39,7 @@ KOZEN_MODULE_LOAD=@kozen/etl-mk npx kozen --action=etl:start
 ## ⚙️ IoC token reference
 
 `EtlModule.register()` returns the following dependency map to the Kozen IoC container.
-All services use `lifetime: 'transient'` — a fresh instance is created per pipeline run,
+All services use `lifetime: 'transient'`: a fresh instance is created per pipeline run,
 keeping connection state isolated between runs.
 
 | Token | Class | Lifetime | Notes |
@@ -116,17 +116,17 @@ The last registration for a given token wins in the Kozen IoC container.
 `MongoToKafkaService` extends `ChangeStreamService` from `@kozen/trigger`. The trigger
 package is declared as a runtime dependency in `package.json` and is available when
 `@kozen/etl-mk` is loaded. The `ChangeStreamService` class is used via inheritance, not
-through an IoC token — `@kozen/trigger`'s own IoC registrations are separate and are only
+through an IoC token; `@kozen/trigger`'s own IoC registrations are separate and are only
 available if `@kozen/trigger` is also explicitly loaded via `--moduleLoad`.
 
 ---
 
 ## 📚 References
 
-- [API Reference](https://github.com/kozen-labs/etl-mk/wiki/API) — service classes and types
-- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki) — IoC container, module loading, `IDependency`
-- [@kozen/secret](https://github.com/kozen-labs/secret/wiki) — secret management for delegates
-- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) — usage terms and licence
+- [API Reference](https://github.com/kozen-labs/etl-mk/wiki/API): service classes and types
+- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki): IoC container, module loading, `IDependency`
+- [Kozen Secret](https://github.com/kozen-labs/secret/wiki): secret management for delegates
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---
 

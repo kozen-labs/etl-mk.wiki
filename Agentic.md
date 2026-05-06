@@ -1,124 +1,117 @@
-# 🤖 Agentic Mode — AI-Assisted Development with Kozen
+# 🤖 Agentic Mode: AI-Assisted Development with Kozen
 
-When working in an AI-powered editor such as **VS Code with Claude Code**, **Cursor**, or
-any environment that supports an agentic coding assistant, you can load pre-built Kozen
-skills and agents that give the assistant specialised knowledge about `@kozen/etl-mk` and
-the rest of the Kozen ecosystem.
+When working in an AI-powered editor such as **VS Code with Claude Code**, **Cursor**, or any
+environment that supports an agentic coding assistant, you can load pre-built Kozen skills and
+agents that give the assistant specialised knowledge about `@kozen/etl-mk` and the wider Kozen
+ecosystem. The result is faster, more accurate scaffolding without manual documentation lookup.
 
-These resources are maintained in the public repository:
+All resources are published in the public repository:
 
 > **[github.com/kozen-labs/agentic](https://github.com/kozen-labs/agentic)**
 
 ---
 
-## 🌟 What are Kozen agentic resources?
+## 🌟 Repository structure
 
-The `kozen-labs/agentic` repository contains two types of artefacts:
+The `kozen-labs/agentic` repository contains two types of artefact, each in its own directory:
 
-| Type | What it is | Effect |
+| Directory | Contents | Purpose |
 |---|---|---|
-| **Skills** | Markdown reference files loaded into the assistant's context | The assistant instantly knows every env var, delegate pattern, CLI flag, and best practice for each Kozen module — no manual documentation lookup required |
-| **Agents** | Specialised agent definitions wired to Kozen tasks | Automate repetitive tasks: scaffold a delegate, generate a `.env` file, validate a docker-compose, create a wiki page |
-
-Skills and agents are designed to work with [Claude Code](https://claude.ai/code) but follow
-open conventions that work with any assistant that supports a `.claude/` project configuration.
+| `.agents/skills/` | Markdown reference files, one directory per skill | Load into a Claude Code project to give the assistant accurate knowledge of a specific Kozen module |
+| `.agents/agents/` | Specialised agent definitions for Kozen tasks | Automate multi-step Kozen tasks: scaffold a pipeline, validate a deployment, generate a wiki page |
 
 ---
 
 ## 📦 Available skills
 
-The following skills are published in `kozen-labs/agentic` and cover the modules in the
-`@kozen/*` ecosystem:
+Each skill in `.agents/skills/` covers one Kozen module. Skills are independent and can be
+loaded individually or together depending on the task.
 
-| Skill | Module | Covers |
+| Skill name | Module | What it covers |
 |---|---|---|
 | `kozen-etl-mk` | `@kozen/etl-mk` | MK/KM pipelines, delegates, env vars, two-service Docker deployment, best practices |
-| `kozen-secret` | `@kozen/secret` | Secret manager, AWS/MDB drivers, CLI and MCP tools |
-| `kozen-trigger` | `@kozen/trigger` | Change stream triggers, delegate pattern, IoC integration |
-| `kozen-engine` | `@kozen/engine` | Kozen runtime, IoC container, module loading, CLI |
-| `kozen-iam-rectification` | `@kozen/iam-rectification` | IAM validation, role enforcement |
-| `kozen-wiki-writer` | — | Generates and validates Kozen wiki pages from source code |
+| `kozen-engine` | `@kozen/engine` | Kozen runtime fundamentals, IoC container, module loading, developing new modules |
+| `kozen-wiki-writer` | — | Generates and validates Kozen wiki pages and GitHub Issues from source code |
+| `kozen-secret` | `@kozen/secret` | Unified secret management via AWS Secrets Manager and MongoDB CSFLE |
+| `kozen-trigger` | `@kozen/trigger` | Self-hosted MongoDB change stream triggers and the delegate pattern |
+| `kozen-iam-rectification` | `@kozen/iam-rectification` | MongoDB IAM role validation and permission enforcement |
+
+For `@kozen/etl-mk` work, load **`kozen-etl-mk`** as the primary skill. Load `kozen-engine`
+alongside it when you need to understand IoC internals, develop a new module, or compose
+multiple modules.
 
 ---
 
-## 🚀 Installation
+## 🚀 Installation: add skills to a Claude Code project
 
-### Option 1 — Clone into your project (recommended)
+Claude Code discovers skills placed under `.claude/skills/` in the project root. Skills from
+`kozen-labs/agentic` live under `.agents/skills/` in that repository, so you need to copy the
+relevant skill directory into your project.
+
+### Install a single skill
 
 ```bash
-# From your project root
-git clone https://github.com/kozen-labs/agentic .claude/skills/kozen
+# Clone the agentic repo to a temporary location
+git clone https://github.com/kozen-labs/agentic /tmp/kozen-agentic
+
+# Copy the ETL skill into your project
+cp -r /tmp/kozen-agentic/.agents/skills/kozen-etl-mk .claude/skills/
 ```
 
-This places all Kozen skills under `.claude/skills/kozen/` where Claude Code discovers them
-automatically on startup.
-
-### Option 2 — Copy only the skills you need
+### Install all Kozen skills at once
 
 ```bash
-# Create the skills directory if it doesn't exist
+git clone https://github.com/kozen-labs/agentic /tmp/kozen-agentic
 mkdir -p .claude/skills
-
-# Copy a single skill
-curl -fsSL \
-  https://raw.githubusercontent.com/kozen-labs/agentic/main/skills/kozen-etl-mk/SKILL.md \
-  -o .claude/skills/kozen-etl-mk.md
+cp -r /tmp/kozen-agentic/.agents/skills/* .claude/skills/
 ```
 
-### Option 3 — Reference from a shared location
-
-If multiple projects share the same assistant profile, place the skills in the global Claude
-configuration directory (`~/.claude/skills/`) so they are available across all projects:
+### Keep skills up to date
 
 ```bash
-git clone https://github.com/kozen-labs/agentic ~/.claude/skills/kozen
+git -C /tmp/kozen-agentic pull
+cp -r /tmp/kozen-agentic/.agents/skills/kozen-etl-mk .claude/skills/
 ```
+
+**Note:** Skills are plain Markdown files. You can inspect and edit them in your editor.
+If a skill contains outdated information for your version of the module, edit it directly
+in `.claude/skills/` without modifying the upstream repository.
 
 ---
 
 ## 🧑‍💻 Using skills in Claude Code
 
-Once installed, skills are available as slash commands in the Claude Code panel. The skill
-name matches the directory name under `.claude/skills/`:
+Once the skill directory is in `.claude/skills/`, activate it with a slash command in the
+Claude Code panel. The command name matches the directory name:
 
 ```
-# Activate the etl-mk skill for the current session
 /kozen-etl-mk
-
-# Activate the Kozen secret manager skill
-/kozen-secret
 ```
 
-After activation, the assistant has full, accurate knowledge of the module — including
-every environment variable, delegate pattern, CLI command, and production best practice —
-without requiring any manual documentation lookup.
+The assistant then has accurate, structured knowledge of the module: every environment
+variable, delegate export, CLI action, deployment pattern, and production best practice.
 
-### Example — scaffold a full MK demo in seconds
-
-Open the Claude Code panel and type:
+### Example: scaffold a two-service demo from a description
 
 ```
 /kozen-etl-mk
 
-Create a MongoDB → Kafka demo that:
+Generate a demo that:
 - Watches the `payments` collection in database `finance`
-- Publishes only insert and update events where `status === "approved"`
+- Publishes only inserts and updates where status equals "approved"
 - Uses Kafka topic `payments.approved`
 - Runs as two separate Docker services sharing a single Dockerfile
 ```
 
-The assistant will generate:
-- `delegates/payments-mk.mjs` — the MK delegate
-- `.env.mk` — environment file for the MK container
-- `Dockerfile` — shared image
-- The `etl-mk` service block for `docker-compose.yml`
+The assistant generates the MK delegate, `.env.mk`, `.env.km`, `Dockerfile`, and the
+`etl-mk` / `etl-km` service blocks for `docker-compose.yml`.
 
-### Example — validate a configuration
+### Example: review a configuration before deployment
 
 ```
 /kozen-etl-mk
 
-Review my .env.mk file for missing variables and likely misconfiguration:
+Review this .env.mk file and list any problems before I deploy:
 
 KOZEN_ETL_MK_SOURCE_URI=mongodb://localhost:27017/finance
 KOZEN_ETL_MK_SOURCE_DATABASE=finance
@@ -127,40 +120,51 @@ KOZEN_ETL_MK_DESTINATION_BROKERS=localhost:9092
 KOZEN_ETL_MK_DELEGATE_FILE=./delegates/payments-mk.mjs
 ```
 
-The assistant will identify that the URI is missing `?replicaSet=rs0` (required for change
-streams), that `DESTINATION_TOPIC` is absent, and that `localhost:9092` will fail inside a
-Docker container.
+The assistant identifies that the URI is missing `?replicaSet=rs0` (required for change
+streams), that `KOZEN_ETL_MK_DESTINATION_TOPIC` is absent, and that `localhost:9092` will
+fail inside a Docker container because it resolves to the container itself.
+
+### Example: load multiple skills for cross-module work
+
+```
+/kozen-etl-mk
+/kozen-secret
+
+Create a KM delegate that reads a decryption key from @kozen/secret before writing to MongoDB.
+```
 
 ---
 
-## 🏭 Kozen agent tasks (automated)
+## 🏭 Kozen agent: automated multi-step tasks
 
-Agents in `kozen-labs/agentic` go further than skills — they execute multi-step tasks
-autonomously using the Claude Agent SDK. Available agent tasks include:
+The specialised Kozen agent in `.agents/agents/` goes beyond skills by executing multi-step
+tasks autonomously using the Claude Agent SDK. It is particularly useful in Claude Code-based
+systems where you want to automate repeated Kozen development workflows without writing the
+steps yourself each time.
 
-| Agent task | What it does |
+Typical tasks the agent handles:
+
+| Task | What it does |
 |---|---|
-| `scaffold-etl-demo` | Generates a complete MK or KM demo project (delegates, env files, Dockerfile, docker-compose) from a brief description |
-| `validate-deployment` | Reads a docker-compose file and all env files, checks for common ETL misconfigurations, and outputs a fix list |
-| `write-wiki-page` | Generates a wiki page for a Kozen module from its source code, following the style of this wiki |
-| `review-delegate` | Reviews a delegate file for correctness, idempotency issues, missing null returns, and console.log usage |
+| Scaffold ETL demo | Generates a complete MK or KM demo project from a brief description |
+| Validate deployment | Reads a `docker-compose.yml` and all `.env` files, checks for common ETL misconfigurations, outputs a fix list |
+| Write wiki page | Generates a wiki page for a Kozen module from its source code, following the conventions of this wiki |
+| Review delegate | Checks a delegate file for correctness, missing null returns, idempotency issues, and console.log usage |
 
-To run an agent task from Claude Code:
-
-```
-/ks-ai-agent-development scaffold-etl-demo
-```
+To use the agent from Claude Code, load its definition file from `.agents/agents/` in the
+`kozen-labs/agentic` repository and follow the invocation pattern described in the agent file.
 
 ---
 
-## 🔗 References
+## 📚 References
 
-- [kozen-labs/agentic](https://github.com/kozen-labs/agentic) — skills and agents repository
-- [Claude Code](https://claude.ai/code) — Anthropic's AI coding assistant (CLI + VS Code extension)
-- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki) — framework documentation
-- [Get Started](https://github.com/kozen-labs/etl-mk/wiki/Get-Started) — first-run walkthrough
-- [Deployment](https://github.com/kozen-labs/etl-mk/wiki/Deployment) — Docker Compose step-by-step
+- [kozen-labs/agentic](https://github.com/kozen-labs/agentic): skills and agents repository
+- [Claude Code documentation](https://docs.anthropic.com/en/docs/claude-code): setup and skill loading
+- [Get Started](https://github.com/kozen-labs/etl-mk/wiki/Get-Started): first-run walkthrough without agentic tools
+- [Deployment](https://github.com/kozen-labs/etl-mk/wiki/Deployment): Docker Compose two-service tutorial
+- [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki): core framework documentation
+- [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---
 
-← Previous: [Deployment](https://github.com/kozen-labs/etl-mk/wiki/Deployment) | Next: [Contributing Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) →
+← Previous: [Deployment](https://github.com/kozen-labs/etl-mk/wiki/Deployment) | Next: [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY) →

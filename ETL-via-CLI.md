@@ -109,6 +109,7 @@ Dead-letter and retry behaviour are described in the [Delegate](https://github.c
 - [Configuration](https://github.com/kozen-labs/etl-mk/wiki/Configuration): full environment variable reference
 - [Delegate](https://github.com/kozen-labs/etl-mk/wiki/Delegate): writing handlers and DLQ behaviour
 - [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki): `--moduleLoad`, `--envFile`, and engine flags
+- [Agentic Mode](https://github.com/kozen-labs/etl-mk/wiki/Agentic): use the `kozen-etl-mk` skill in Claude Code to generate CLI invocations and validate configurations
 - [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---

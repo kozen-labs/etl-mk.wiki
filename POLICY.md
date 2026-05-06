@@ -1,4 +1,4 @@
-# ⚖️ Contributing Policy and Usage Disclaimer
+# ⚖️ Kozen Module: ETL MongoDB - Kafka — Disclaimer and Usage Policy
 
 ---
 
@@ -109,4 +109,4 @@ recommend thorough testing in non-production environments before deployment.
 
 ---
 
-← Previous: [Home](https://github.com/kozen-labs/etl-mk/wiki) | Next: — →
+← Previous: [Agentic Mode](https://github.com/kozen-labs/etl-mk/wiki/Agentic) | Next: — →

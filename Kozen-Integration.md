@@ -127,17 +127,20 @@ When working in **VS Code with Claude Code** or a similar agentic editor, you ca
 pre-built Kozen skills that give the assistant accurate knowledge of every IoC token, module
 composition pattern, and delegate API — without reading source code or documentation manually.
 
-Install the skills from the public repository:
+Copy the relevant skills from `.agents/skills/` in the public repository into your project's
+`.claude/skills/` directory, where Claude Code picks them up automatically:
 
 ```bash
-git clone https://github.com/kozen-labs/agentic .claude/skills/kozen
+git clone https://github.com/kozen-labs/agentic /tmp/kozen-agentic
+cp -r /tmp/kozen-agentic/.agents/skills/kozen-etl-mk .claude/skills/
+cp -r /tmp/kozen-agentic/.agents/skills/kozen-engine .claude/skills/
 ```
 
 Then activate the relevant skill in the Claude Code panel:
 
 ```
 /kozen-etl-mk
-/kozen-secret
+/kozen-engine
 ```
 
 The assistant can scaffold delegate files that correctly resolve IoC services, generate
@@ -152,8 +155,7 @@ See [Agentic Mode](https://github.com/kozen-labs/etl-mk/wiki/Agentic) for the fu
 - [API Reference](https://github.com/kozen-labs/etl-mk/wiki/API): service classes and types
 - [Kozen Engine Wiki](https://github.com/kozen-labs/engine/wiki): IoC container, module loading, `IDependency`
 - [Kozen Secret](https://github.com/kozen-labs/secret/wiki): secret management for delegates
-- [Agentic Mode](https://github.com/kozen-labs/etl-mk/wiki/Agentic): skills and AI agents for VS Code / Claude Code
-- [kozen-labs/agentic](https://github.com/kozen-labs/agentic): public skills repository
+- [Agentic Mode](https://github.com/kozen-labs/etl-mk/wiki/Agentic): skills and agents for Claude Code and VS Code, including install instructions
 - [Disclaimer and Usage Policy](https://github.com/kozen-labs/etl-mk/wiki/POLICY): usage terms and licence
 
 ---

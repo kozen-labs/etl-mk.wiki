@@ -155,8 +155,9 @@ load the Kozen agentic skills to give the assistant accurate, up-to-date knowled
 `@kozen/etl-mk` — including every env var, delegate pattern, and deployment best practice.
 
 ```bash
-# Install all Kozen skills in one step
-git clone https://github.com/kozen-labs/agentic .claude/skills/kozen
+# Copy the etl-mk skill into your project
+git clone https://github.com/kozen-labs/agentic /tmp/kozen-agentic
+cp -r /tmp/kozen-agentic/.agents/skills/kozen-etl-mk .claude/skills/
 ```
 
 Then activate the skill in the Claude Code panel and describe what you need in plain language:

@@ -4,9 +4,9 @@
 
 ## 📦 Open Source Distribution
 
-`@kozen/etl-mk` is distributed under the **ISC Licence**. You are free to use, modify, and
-distribute this software subject to the terms of that licence. The full licence text is
-included in the `LICENSE` file at the root of the repository.
+`@kozen/etl-mk` is distributed under the **Apache License 2.0**. You are free to use,
+modify, and distribute this software subject to the terms of that licence. The full licence
+text is included in the `LICENSE` file at the root of the repository.
 
 ---
 

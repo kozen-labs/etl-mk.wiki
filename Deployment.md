@@ -201,7 +201,7 @@ This prevents the ETL module from activating both pipelines in a single containe
 KOZEN_ETL_MK_SOURCE_URI=mongodb://mongodb:27017/mydb?replicaSet=rs0
 KOZEN_ETL_MK_SOURCE_DATABASE=mydb
 KOZEN_ETL_MK_SOURCE_COLLECTION=orders
-KOZEN_ETL_MK_DESTINATION_BROKERS=kafka:29092
+KOZEN_ETL_MK_DESTINATION_BROKERS=kafka:9092
 KOZEN_ETL_MK_DESTINATION_TOPIC=orders.events
 KOZEN_ETL_MK_DELEGATE_FILE=/app/delegates/orders.mjs
 # KOZEN_ETL_MK_DLQ_TOPIC=orders.events-dlq
@@ -215,7 +215,7 @@ KOZEN_LOG_TYPE=object
 ```bash
 # .env.km — Kafka → MongoDB pipeline only. DO NOT commit this file.
 
-KOZEN_ETL_KM_SOURCE_BROKERS=kafka:29092
+KOZEN_ETL_KM_SOURCE_BROKERS=kafka:9092
 KOZEN_ETL_KM_SOURCE_TOPIC=orders.events
 KOZEN_ETL_KM_SOURCE_GROUP_ID=etl-orders-group
 KOZEN_ETL_KM_DESTINATION_URI=mongodb://mongodb:27017/mydb?replicaSet=rs0
@@ -238,7 +238,7 @@ echo ".env.mk" >> .gitignore
 echo ".env.km" >> .gitignore
 ```
 
-**Note:** Kafka brokers use the **internal** address `kafka:29092` (container-to-container
+**Note:** Kafka brokers use the **internal** address `kafka:9092` (container-to-container
 communication). If you also connect from the host (e.g., from a local test script), use
 `localhost:9092`; these are two listeners on the same broker, explained in Step 7.
 
@@ -250,8 +250,8 @@ This file defines the full stack with **two independent ETL services**. Both ser
 built from the same image; the `command:` override selects which pipeline each container
 runs. Key points:
 
-- **Kafka dual listeners**: `PLAINTEXT://localhost:9092` for host access, `PLAINTEXT_INTERNAL://kafka:29092` for container-to-container. Without this, the ETL containers get `localhost:9092` from Kafka's metadata response and cannot connect.
-- **Kafka UI**: bootstrap servers fixed to `kafka:29092` (the original example pointed to Zookeeper, which is incorrect).
+- **Kafka dual listeners**: `PLAINTEXT://localhost:9092` for host access, `PLAINTEXT_INTERNAL://kafka:9092` for container-to-container. Without this, the ETL containers get `localhost:9092` from Kafka's metadata response and cannot connect.
+- **Kafka UI**: bootstrap servers fixed to `kafka:9092` (the original example pointed to Zookeeper, which is incorrect).
 - **MongoDB replica set**: change streams require a replica set; a `mongo-init` sidecar initialises it on first start.
 - **`etl-mk` service**: runs the MongoDB→Kafka pipeline (`etl:mk:start`). Loads only `.env.mk`, so no KM variables are present and the KM pipeline is never activated.
 - **`etl-km` service**: runs the Kafka→MongoDB pipeline (`etl:km:start`). Loads only `.env.km`, so no MK variables are present and the MK pipeline is never activated. Can be scaled or restarted independently of `etl-mk`.
@@ -283,7 +283,7 @@ services:
   # ── Kafka ─────────────────────────────────────────────────────────────────────
   # Two listeners:
   #   PLAINTEXT://localhost:9092      → host machine access
-  #   PLAINTEXT_INTERNAL://kafka:29092 → container-to-container access
+  #   PLAINTEXT_INTERNAL://kafka:9092 → container-to-container access
   kafka:
     image: confluentinc/cp-kafka:7.4.0
     hostname: kafka
@@ -293,8 +293,8 @@ services:
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_INTERNAL://0.0.0.0:29092
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_INTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:9092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
@@ -319,7 +319,7 @@ services:
     environment:
       DYNAMIC_CONFIG_ENABLED: "true"
       KAFKA_CLUSTERS_0_NAME: local
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: zookeeper:2181
     depends_on:
       kafka:
         condition: service_healthy
@@ -424,10 +424,10 @@ docker compose logs -f etl-mk etl-km
 Expected log output on a healthy start:
 
 ```
-etl-mk  | { level: 'INFO', src: 'EtlMk:KafkaProducer:connect', message: 'Kafka producer connected', data: { brokers: ['kafka:29092'] } }
+etl-mk  | { level: 'INFO', src: 'EtlMk:KafkaProducer:connect', message: 'Kafka producer connected', data: { brokers: ['kafka:9092'] } }
 etl-mk  | { level: 'INFO', src: 'EtlMk:MongoToKafka:start',    message: 'Change stream opened',     data: { database: 'mydb', collection: 'orders' } }
 
-etl-km  | { level: 'INFO', src: 'EtlKm:KafkaConsumer:connect', message: 'Kafka consumer connected', data: { brokers: ['kafka:29092'], groupId: 'etl-orders-group' } }
+etl-km  | { level: 'INFO', src: 'EtlKm:KafkaConsumer:connect', message: 'Kafka consumer connected', data: { brokers: ['kafka:9092'], groupId: 'etl-orders-group' } }
 etl-km  | { level: 'INFO', src: 'EtlKm:MongoWriter:connect',   message: 'MongoDB writer connected' }
 etl-km  | { level: 'INFO', src: 'EtlKm:KafkaToMongo:start',    message: 'Pipeline started',         data: { topic: 'orders.events', collection: 'orders_archive' } }
 ```
@@ -532,9 +532,9 @@ shared `.env` file — split it into `.env.mk` and `.env.km` as described in Ste
 
 ### Kafka connection refused: `localhost:9092`
 
-An ETL container is using `localhost:9092` instead of `kafka:29092`. Verify that
-`.env.mk` sets `KOZEN_ETL_MK_DESTINATION_BROKERS=kafka:29092` and `.env.km` sets
-`KOZEN_ETL_KM_SOURCE_BROKERS=kafka:29092`.
+An ETL container is using `localhost:9092` instead of `kafka:9092`. Verify that
+`.env.mk` sets `KOZEN_ETL_MK_DESTINATION_BROKERS=kafka:9092` and `.env.km` sets
+`KOZEN_ETL_KM_SOURCE_BROKERS=kafka:9092`.
 `localhost` inside a container resolves to the container itself, not the host.
 
 ### MongoDB: "not primary and secondaryOk=false"

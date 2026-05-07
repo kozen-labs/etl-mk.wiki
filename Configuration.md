@@ -38,6 +38,10 @@ For engine-level variables (`KOZEN_LOG_LEVEL`, `KOZEN_STACK`, etc.), see the [Ko
 | `KOZEN_ETL_KM_SOURCE_GROUP_ID` | no | `etl-mk-group` | Consumer group ID |
 | `KOZEN_ETL_KM_SOURCE_CLIENT_ID` | no | `etl-km` | Kafka consumer client ID |
 | `KOZEN_ETL_KM_SOURCE_SSL` | no | `false` | Set `true` to enable TLS for Kafka |
+| `KOZEN_ETL_KM_SOURCE_SESSION_TIMEOUT` | no | `60000` | Consumer session timeout in ms. Increase when message processing + retries can exceed 60 s. |
+| `KOZEN_ETL_KM_SOURCE_HEARTBEAT_INTERVAL` | no | `5000` | Heartbeat interval in ms. Must be lower than `SESSION_TIMEOUT`. |
+| `KOZEN_ETL_KM_SOURCE_FROM_BEGINNING` | no | `true` | Set `false` to start from the latest available offset instead of replaying from the beginning. |
+| `KOZEN_ETL_KM_SOURCE_AUTO_COMMIT` | no | `false` | Set `true` to let KafkaJS commit offsets automatically. **Disables the at-least-once delivery guarantee.** |
 | `KOZEN_ETL_KM_DESTINATION_URI` | yes | — | MongoDB connection string |
 | `KOZEN_ETL_KM_DESTINATION_DATABASE` | yes | — | Database to write to |
 | `KOZEN_ETL_KM_DESTINATION_COLLECTION` | yes | — | Collection to write to |

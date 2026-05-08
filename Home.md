@@ -1,4 +1,4 @@
-# 🚀 Kozen ETL MongoDB - Kafka: Bidirectional Pipeline Module
+﻿# 🚀 Kozen ETL MongoDB - Kafka: Bidirectional Pipeline Module
 
 Bi-directional MongoDB ↔ Kafka ETL pipeline module for the [Kozen](https://github.com/kozen-labs) framework.
 
@@ -48,13 +48,13 @@ Quick commands:
 
 ```bash
 # Start (reads KOZEN_ETL_* from environment or --envFile)
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start --envFile=.env
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:start --envFile=.env
 
 # Validate configuration without connecting
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:validate --envFile=.env
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:validate --envFile=.env
 
 # Print full help
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:help
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:help
 ```
 
 ---

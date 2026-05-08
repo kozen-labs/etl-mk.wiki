@@ -1,9 +1,9 @@
-# 🧑‍💻 ETL via CLI
+﻿# 🧑‍💻 ETL via CLI
 
 The module is invoked through the Kozen engine CLI:
 
 ```bash
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:<action> [flags]
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:<action> [flags]
 ```
 
 ---
@@ -12,9 +12,9 @@ npx kozen --moduleLoad=@kozen/etl-mk --action=etl:<action> [flags]
 
 | Action | Description |
 |---|---|
-| `etl:start` | Starts the configured pipeline direction(s) |
-| `etl:validate` | Validates configuration without connecting to any service |
-| `etl:help` | Prints inline help text with all flags and environment variables |
+| `etl-mk:start` | Starts the configured pipeline direction(s) |
+| `etl-mk:validate` | Validates configuration without connecting to any service |
+| `etl-mk:help` | Prints inline help text with all flags and environment variables |
 
 ---
 
@@ -69,7 +69,7 @@ npx kozen --moduleLoad=@kozen/etl-mk --action=etl:<action> [flags]
 
 ```bash
 # MK only — via inline flags
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start \
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:start \
   --mk.source.uri="mongodb+srv://appUser:secret@cluster.mongodb.net/" \
   --mk.source.database=mydb \
   --mk.source.collection=orders \
@@ -78,26 +78,26 @@ npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start \
   --mk.delegateFile=/app/delegates/orders.mjs
 
 # KM only — via .env file
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start --envFile=.env
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:start --envFile=.env
 
 # Bidirectional — both KOZEN_ETL_MK_* and KOZEN_ETL_KM_* in .env
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start --envFile=.env
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:start --envFile=.env
 
 # Validate configuration without starting
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:validate --envFile=.env
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:validate --envFile=.env
 
 # Print full inline help
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:help
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:help
 ```
 
 ---
 
 ## ❌ Error handling and exit codes
 
-`etl:validate` throws and logs the list of missing variables when any required configuration
+`etl-mk:validate` throws and logs the list of missing variables when any required configuration
 is absent, causing the Kozen engine to exit with a non-zero code.
 
-`etl:start` logs an error and returns `{ await: false }` on failure, which causes the engine
+`etl-mk:start` logs an error and returns `{ await: false }` on failure, which causes the engine
 to exit cleanly. Check `KOZEN_LOG_LEVEL=DEBUG` for full error details.
 
 Dead-letter and retry behaviour are described in the [Delegate](https://github.com/kozen-labs/etl-mk/wiki/Delegate) page.

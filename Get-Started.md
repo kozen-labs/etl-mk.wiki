@@ -1,4 +1,4 @@
-# 🚀 Get Started
+﻿# 🚀 Get Started
 
 ---
 
@@ -26,7 +26,7 @@ npm install @kozen/etl-mk
 Check that the module is recognised by the Kozen engine:
 
 ```bash
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:help
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:help
 ```
 
 **Note:** `@kozen/engine` is a peer dependency and must already be installed in your project
@@ -104,7 +104,7 @@ For the full variable reference, see [Configuration](https://github.com/kozen-la
 Confirm all required variables are set before starting:
 
 ```bash
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:validate --envFile=.env
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:validate --envFile=.env
 ```
 
 Expected output on success:
@@ -113,14 +113,14 @@ Expected output on success:
 { level: 'INFO', src: 'EtlMk:EtlCLIController:validate', message: 'Configuration valid', data: { mk: true, km: false } }
 ```
 
-**Note:** `etl:validate` checks configuration completeness only; it does not connect to
+**Note:** `etl-mk:validate` checks configuration completeness only; it does not connect to
 Kafka or MongoDB. If connectivity testing is required, start the pipeline and observe the
 first log lines.
 
 ### 🧑‍💻 5. Start the pipeline
 
 ```bash
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start --envFile=.env
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:start --envFile=.env
 ```
 
 **Note:** Include `--envFile=.env` only when loading variables from a local file. If all

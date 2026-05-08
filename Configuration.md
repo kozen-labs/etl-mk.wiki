@@ -1,4 +1,4 @@
-# 🔧 Configuration
+﻿# 🔧 Configuration
 
 All variables use the `KOZEN_ETL_` prefix. Pipeline direction is indicated by a secondary
 prefix: `MK_` (MongoDB → Kafka) or `KM_` (Kafka → MongoDB).
@@ -81,7 +81,7 @@ Copy and edit:
 ```bash
 cp node_modules/@kozen/etl-mk/cfg/env.bidirectional.example .env
 # fill in connection strings and delegate paths
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start --envFile=.env
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:start --envFile=.env
 ```
 
 ---
@@ -93,7 +93,7 @@ A pipeline direction is active **only when its delegate file variable is set**:
 - Set `KOZEN_ETL_MK_DELEGATE_FILE` → MK pipeline runs.
 - Set `KOZEN_ETL_KM_DELEGATE_FILE` → KM pipeline runs.
 - Set both → bidirectional pipeline runs.
-- Set neither → `etl:start` logs a warning and exits immediately.
+- Set neither → `etl-mk:start` logs a warning and exits immediately.
 
 ---
 

@@ -1,4 +1,4 @@
-# 🏭 Kozen Integration
+﻿# 🏭 Kozen Integration
 
 `@kozen/etl-mk` is a standard Kozen module. It follows the same structural contract as
 every other module in the `@kozen/*` ecosystem and integrates with the Kozen engine's CLI,
@@ -8,15 +8,15 @@ IoC container, and module-loading system.
 
 ## 🔧 Module alias
 
-The module registers itself with alias `etl`. This alias is used by the Kozen engine to
-route `--action=etl:*` commands to `EtlCLIController` and to namespace IoC tokens.
+The module registers itself with alias `etl-mk`. This alias is used by the Kozen engine to
+route `--action=etl-mk:*` commands to `EtlCLIController` and to namespace IoC tokens.
 
 ---
 
 ## 🚀 Loading the module
 
 ```bash
-npx kozen --moduleLoad=@kozen/etl-mk --action=etl:start
+npx kozen --moduleLoad=@kozen/etl-mk --action=etl-mk:start
 ```
 
 The engine discovers the module entry point (`dist/index.js`), instantiates `EtlModule`,
@@ -25,13 +25,13 @@ and calls `register()` with the runtime type (`cli`).
 Multiple modules can be loaded simultaneously:
 
 ```bash
-npx kozen --moduleLoad=@kozen/etl-mk,@kozen/secret --action=etl:start
+npx kozen --moduleLoad=@kozen/etl-mk,@kozen/secret --action=etl-mk:start
 ```
 
 Via environment variable:
 
 ```bash
-KOZEN_MODULE_LOAD=@kozen/etl-mk npx kozen --action=etl:start
+KOZEN_MODULE_LOAD=@kozen/etl-mk npx kozen --action=etl-mk:start
 ```
 
 ---
@@ -50,7 +50,7 @@ keeping connection state isolated between runs.
 | `etl-mk:kafka-producer` | `KafkaProducerService` | transient | Injected into MK and KM services |
 | `etl-mk:kafka-consumer` | `KafkaConsumerService` | transient | Injected into KM service |
 | `etl-mk:mongo-writer` | `MongoWriterService` | transient | Injected into KM service |
-| `etl:controller:cli` | `EtlCLIController` | transient | Registered only when `config.type === 'cli'` |
+| `etl-mk:controller:cli` | `EtlCLIController` | transient | Registered only when `config.type === 'cli'` |
 
 ---
 
@@ -104,7 +104,7 @@ implementation), register a dependency under the same IoC token in a custom modu
 load both modules:
 
 ```bash
-npx kozen --moduleLoad=@kozen/etl-mk,my-custom-module --action=etl:start
+npx kozen --moduleLoad=@kozen/etl-mk,my-custom-module --action=etl-mk:start
 ```
 
 The last registration for a given token wins in the Kozen IoC container.

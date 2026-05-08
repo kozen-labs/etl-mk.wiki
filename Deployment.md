@@ -336,7 +336,7 @@ volumes:
 ### 📝 6. Create the environment files
 
 In Docker, Kafka is not reachable at `localhost` — containers must use the service name
-`kafka` and the **internal listener port** `29092`.
+`kafka` with port `9092`.
 
 **`.env.mk`** — producer (loaded only by the `etl-mk` container):
 
@@ -346,7 +346,7 @@ In Docker, Kafka is not reachable at `localhost` — containers must use the ser
 KOZEN_ETL_MK_SOURCE_URI=mongodb://mongodb:27017/mydb?replicaSet=rs0
 KOZEN_ETL_MK_SOURCE_DATABASE=mydb
 KOZEN_ETL_MK_SOURCE_COLLECTION=orders
-KOZEN_ETL_MK_DESTINATION_BROKERS=kafka:29092
+KOZEN_ETL_MK_DESTINATION_BROKERS=kafka:9092
 KOZEN_ETL_MK_DESTINATION_TOPIC=orders.events
 KOZEN_ETL_MK_DELEGATE_FILE=/app/delegates/orders.mjs
 # KOZEN_ETL_MK_DLQ_TOPIC=orders.events-dlq
@@ -360,7 +360,7 @@ KOZEN_LOG_TYPE=object
 ```bash
 # .env.km — Kafka → MongoDB (consumer). DO NOT commit this file.
 
-KOZEN_ETL_KM_SOURCE_BROKERS=kafka:29092
+KOZEN_ETL_KM_SOURCE_BROKERS=kafka:9092
 KOZEN_ETL_KM_SOURCE_TOPIC=orders.events
 KOZEN_ETL_KM_SOURCE_GROUP_ID=etl-orders-group
 KOZEN_ETL_KM_DESTINATION_URI=mongodb://mongodb:27017/mydb?replicaSet=rs0
@@ -383,8 +383,8 @@ echo ".env.mk" >> .gitignore
 echo ".env.km" >> .gitignore
 ```
 
-**Note:** `kafka:29092` is the internal container-to-container listener. Use
-`localhost:9092` only from the host machine. See Step 7 for the dual-listener setup.
+**Note:** Inside a container `localhost` resolves to the container itself, not the host.
+Always use the service name `kafka:9092` for container-to-container communication.
 
 ---
 
@@ -401,28 +401,9 @@ version: '3.8'
 
 services:
 
-  # ── Zookeeper ────────────────────────────────────────────────────────────────
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.4.0
-    hostname: zookeeper
-    container_name: zookeeper
-    ports:
-      - "2181:2181"
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-    volumes:
-      - zookeeper_data:/var/lib/zookeeper
-    healthcheck:
-      test: ["CMD", "bash", "-c", "echo ruok | nc localhost 2181"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  # ── Kafka ─────────────────────────────────────────────────────────────────────
-  # Two listeners:
-  #   PLAINTEXT://localhost:9092      → host machine access
-  #   PLAINTEXT_INTERNAL://kafka:29092 → container-to-container access
+  # ── Kafka (KRaft — no Zookeeper) ──────────────────────────────────────────────
+  # Single listener advertised as kafka:9092 — works for host (via port mapping)
+  # and for containers (via Docker DNS). No separate internal port needed.
   kafka:
     image: confluentinc/cp-kafka:7.4.0
     hostname: kafka
@@ -430,19 +411,21 @@ services:
     ports:
       - "9092:9092"
     environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_INTERNAL://0.0.0.0:29092
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
     volumes:
       - kafka_data:/var/lib/kafka/data
-    depends_on:
-      zookeeper:
-        condition: service_healthy
+    networks:
+      - etl-net
     healthcheck:
       test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
       interval: 15s
@@ -458,7 +441,9 @@ services:
     environment:
       DYNAMIC_CONFIG_ENABLED: "true"
       KAFKA_CLUSTERS_0_NAME: local
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    networks:
+      - etl-net
     depends_on:
       kafka:
         condition: service_healthy
@@ -473,6 +458,8 @@ services:
     command: ["--replSet", "rs0", "--bind_ip_all"]
     volumes:
       - mongodb_data:/data/db
+    networks:
+      - etl-net
     healthcheck:
       test: echo 'db.runCommand("ping").ok' | mongosh --quiet
       interval: 10s
@@ -483,6 +470,8 @@ services:
   mongo-init:
     image: mongo:7
     container_name: mongo-init
+    networks:
+      - etl-net
     depends_on:
       mongodb:
         condition: service_healthy
@@ -500,6 +489,8 @@ services:
     container_name: etl-mk
     command: ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl-mk:start"]
     env_file: .env.mk
+    networks:
+      - etl-net
     depends_on:
       kafka:
         condition: service_healthy
@@ -523,6 +514,8 @@ services:
     container_name: etl-km
     command: ["npx", "kozen", "--moduleLoad=@kozen/etl-mk", "--action=etl-mk:start"]
     env_file: .env.km
+    networks:
+      - etl-net
     depends_on:
       kafka:
         condition: service_healthy
@@ -536,9 +529,12 @@ services:
         max-file: "3"
 
 volumes:
-  zookeeper_data:
   kafka_data:
   mongodb_data:
+
+networks:
+  etl-net:
+    driver: bridge
 ```
 
 ---
@@ -565,10 +561,10 @@ docker compose logs -f etl-mk etl-km
 Expected log output on a healthy start:
 
 ```
-etl-mk  | { level: 'INFO', src: 'EtlMk:KafkaProducer:connect', message: 'Kafka producer connected', data: { brokers: ['kafka:29092'] } }
+etl-mk  | { level: 'INFO', src: 'EtlMk:KafkaProducer:connect', message: 'Kafka producer connected', data: { brokers: ['kafka:9092'] } }
 etl-mk  | { level: 'INFO', src: 'EtlMk:MongoToKafka:start',    message: 'Change stream opened',     data: { database: 'mydb', collection: 'orders' } }
 
-etl-km  | { level: 'INFO', src: 'EtlKm:KafkaConsumer:connect', message: 'Kafka consumer connected', data: { brokers: ['kafka:29092'], groupId: 'etl-orders-group' } }
+etl-km  | { level: 'INFO', src: 'EtlKm:KafkaConsumer:connect', message: 'Kafka consumer connected', data: { brokers: ['kafka:9092'], groupId: 'etl-orders-group' } }
 etl-km  | { level: 'INFO', src: 'EtlKm:MongoWriter:connect',   message: 'MongoDB writer connected' }
 etl-km  | { level: 'INFO', src: 'EtlKm:KafkaToMongo:start',    message: 'Pipeline started',         data: { topic: 'orders.events', collection: 'orders_archive' } }
 ```
@@ -604,7 +600,6 @@ docker compose ps
 
 ```
 NAME          STATUS          PORTS
-zookeeper     Up (healthy)    0.0.0.0:2181->2181/tcp
 kafka         Up (healthy)    0.0.0.0:9092->9092/tcp
 kafka-ui      Up              0.0.0.0:8181->8080/tcp
 mongodb       Up (healthy)    0.0.0.0:27017->27017/tcp
@@ -694,9 +689,9 @@ file — split it into `.env.mk` and `.env.km` as described in Step 6.
 
 ### Kafka connection refused: `localhost:9092`
 
-An ETL container is using `localhost:9092` instead of `kafka:29092`. Verify that
-`.env.mk` sets `KOZEN_ETL_MK_DESTINATION_BROKERS=kafka:29092` and `.env.km` sets
-`KOZEN_ETL_KM_SOURCE_BROKERS=kafka:29092`. Inside a container, `localhost` resolves to
+An ETL container is using `localhost:9092` instead of `kafka:9092`. Verify that
+`.env.mk` sets `KOZEN_ETL_MK_DESTINATION_BROKERS=kafka:9092` and `.env.km` sets
+`KOZEN_ETL_KM_SOURCE_BROKERS=kafka:9092`. Inside a container, `localhost` resolves to
 the container itself, not the host.
 
 ### MongoDB: "not primary and secondaryOk=false"

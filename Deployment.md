@@ -123,6 +123,7 @@ KOZEN_ETL_MK_DESTINATION_BROKERS=localhost:9092
 KOZEN_ETL_MK_DESTINATION_TOPIC=orders.events
 KOZEN_ETL_MK_DELEGATE_FILE=./delegates/orders.mjs
 KOZEN_LOG_LEVEL=INFO
+KOZEN_LOG_MDB_ENABLED=false
 ```
 
 **`.env.km`** — consumer configuration (Kafka source → MongoDB destination):
@@ -137,6 +138,7 @@ KOZEN_ETL_KM_DESTINATION_DATABASE=mydb
 KOZEN_ETL_KM_DESTINATION_COLLECTION=orders_archive
 KOZEN_ETL_KM_DELEGATE_FILE=./delegates/archive.mjs
 KOZEN_LOG_LEVEL=INFO
+KOZEN_LOG_MDB_ENABLED=false
 ```
 
 Add both files to `.gitignore`:

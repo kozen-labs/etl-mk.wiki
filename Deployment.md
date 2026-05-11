@@ -353,6 +353,7 @@ KOZEN_ETL_MK_DELEGATE_FILE=/app/delegates/orders.mjs
 
 KOZEN_LOG_LEVEL=INFO
 KOZEN_LOG_TYPE=object
+KOZEN_LOG_MDB_ENABLED=false
 ```
 
 **`.env.km`** — consumer (loaded only by the `etl-km` container):
@@ -374,6 +375,7 @@ KOZEN_ETL_KM_DELEGATE_FILE=/app/delegates/archive.mjs
 
 KOZEN_LOG_LEVEL=INFO
 KOZEN_LOG_TYPE=object
+KOZEN_LOG_MDB_ENABLED=false
 ```
 
 Add both files to `.gitignore`:
